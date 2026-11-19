@@ -243,7 +243,7 @@
           "#DFD0CE",
           "#F4F1F0"
         ],
-        "note": "Not a separate :root token: --ink-2 is rescoped to this value on .t-premium, .tier-premium and .premium-card."
+        "note": "Not a separate :root token: --ink-2 is rescoped to this value on .premium-card."
       },
       "violet": {
         "role": "tertiary",
@@ -480,9 +480,9 @@
       "name": "Rack Slips in the Steel Pocket",
       "kind": "custom",
       "refersTo": "steel-pocket",
-      "description": "Settled picks as slips in their tier's stock, held in the steel pocket; ink sign for gains, red for losses.",
-      "html": "<div class=\"ds-pocket\"><div class=\"ds-slip\"><span class=\"ds-stamp-s ds-win-s\">Win</span><b>Over 221.5</b><span class=\"ds-net\">+0.65u</span></div><div class=\"ds-slip ds-slip-premium\"><span class=\"ds-stamp-s ds-loss-s\">Loss</span><b>Dallas Cowboys +5.5</b><span class=\"ds-net ds-down\">&minus;2.00u</span></div></div>",
-      "css": ".ds-pocket{padding:8px 8px 0;background:var(--steel-lo,#7D8487);border-radius:4px;max-width:420px}.ds-slip{display:flex;align-items:baseline;gap:4px 8px;margin-bottom:8px;padding:11px 10px 10px;background:var(--card,#E8DCB5);color:var(--ink,#2B2620);border-top:4px solid var(--steel,#A9AFB2);font:800 16.5px/1.2 \"Sofia Sans\",system-ui,sans-serif}.ds-slip-premium{background:var(--premium,#EBC4B9)}.ds-slip b{flex:1}.ds-stamp-s{min-width:50px;padding:3px 5px 2px;text-align:center;border:2px solid currentColor;border-radius:2px;transform:rotate(-2deg);font:850 15px/1 \"Sofia Sans Extra Condensed\",\"Arial Narrow\",sans-serif;text-transform:uppercase;letter-spacing:.1em}.ds-win-s{color:var(--violet,#4B3C8F)}.ds-loss-s{color:var(--red,#A62D25)}.ds-net{font:700 16px/1.2 \"Martian Mono\",ui-monospace,monospace;font-variant-numeric:tabular-nums}.ds-down{color:var(--red,#A62D25)}"
+      "description": "Settled picks as manila slips held in the steel pocket, the tier printed as a chip; ink sign for gains, red for losses.",
+      "html": "<div class=\"ds-pocket\"><div class=\"ds-slip\"><span class=\"ds-stamp-s ds-win-s\">Win</span><b>Over 221.5</b><span class=\"ds-net\">+0.65u</span></div><div class=\"ds-slip\"><span class=\"ds-stamp-s ds-loss-s\">Loss</span><b>Dallas Cowboys +5.5</b><span class=\"ds-net ds-down\">&minus;2.00u</span></div></div>",
+      "css": ".ds-pocket{padding:8px 8px 0;background:var(--steel-lo,#7D8487);border-radius:4px;max-width:420px}.ds-slip{display:flex;align-items:baseline;gap:4px 8px;margin-bottom:8px;padding:11px 10px 10px;background:var(--card,#E8DCB5);color:var(--ink,#2B2620);border-top:4px solid var(--steel,#A9AFB2);font:800 16.5px/1.2 \"Sofia Sans\",system-ui,sans-serif}.ds-slip b{flex:1}.ds-stamp-s{min-width:50px;padding:3px 5px 2px;text-align:center;border:2px solid currentColor;border-radius:2px;transform:rotate(-2deg);font:850 15px/1 \"Sofia Sans Extra Condensed\",\"Arial Narrow\",sans-serif;text-transform:uppercase;letter-spacing:.1em}.ds-win-s{color:var(--violet,#4B3C8F)}.ds-loss-s{color:var(--red,#A62D25)}.ds-net{font:700 16px/1.2 \"Martian Mono\",ui-monospace,monospace;font-variant-numeric:tabular-nums}.ds-down{color:var(--red,#A62D25)}"
     },
     {
       "name": "Clock Housing and Window",
@@ -498,7 +498,7 @@
     "overview": "Every pick is an office time card. It is punched in before the game and punched out with its result, and it never leaves the rack. The page is an enamel-green office wall. A green clock housing holds the footage, or the live dial when there is none, behind a steel-bezeled glass window. Manila card stock carries free plays and pink stock carries premium. Violet ribbon ink records punched times and wins, red ribbon ink records losses, and near-black print sets everything else. Flat brushed steel makes the name plate across the top, the slot the cards come out of, and the pocket that holds the record.\n\nThe density is that of an office form: ruled columns, printed condensed labels, machine-printed mono numerals, and one dominant element per card (the violet punched time). Materials stay physical but flat, as solid card stock with a single soft drop to lift it off the wall. Gradients, glows and neon are absent. The page turns down the capper template of a neon \"lock\" hero over a row of glowing pick cards and a win-rate banner.",
     "keyCharacteristics": [
       "Enamel-green wall as the page ground; cream text on the wall, near-black ink on card stock.",
-      "Tier is shown by card-stock colour: manila is free, pink is premium.",
+      "Tier is shown in print, not stock: a Free chip, an ink PREMIUM chip or badge; pink is never a row or slip colour.",
       "Violet ink is the \"punched\" voice (times, wins, the clock hub); red ink is used only for losses, negatives and \"Started\".",
       "Condensed uppercase grotesque for print, Martian Mono with tabular figures for every time and number, and Sofia Sans for prose.",
       "Rubber-stamp marks (outlined, uppercase, rotated 1.5 to 2 degrees) for punches and results.",
@@ -507,7 +507,7 @@
     "rules": [
       {
         "name": "The Card Stock Rule",
-        "body": "Tier is card-stock colour. Free is manila and premium is pink, wherever a pick or a total appears: card, slip, ledger row. A chip repeats the tier in text, but the stock is the primary signal.",
+        "body": "Every pick and every total is manila stock: time card, tier slip, ledger row. Tier is printed, not dyed: a Free chip, and an ink PREMIUM chip on rows and an ink PREMIUM badge on the premium tier slip. Result is the stamp. Pink stock is reserved for the premium sign-up card, so no row or total is ever tinted in a way that reads like a loss.",
         "section": "colors"
       },
       {
@@ -537,7 +537,7 @@
       }
     ],
     "dos": [
-      "Do show tier by card-stock colour: manila (card) for free and pink (premium) for premium, on every card, slip and row.",
+      "Do print the tier (Free chip, ink PREMIUM chip or badge) on manila stock; keep pink for the premium sign-up card only.",
       "Do print positive values in ink with an explicit \"+\" and negatives in red ink with a true minus (U+2212); leave zero and \"—\" in plain ink.",
       "Do set every time, odds, unit and percentage in Martian Mono with tabular figures.",
       "Do keep the punched time the one dominant element on a time card.",

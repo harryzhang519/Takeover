@@ -27,8 +27,10 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
    - With the server off, the run happens through Task Scheduler if you register it (see below).
    - **Run 9:00 scan now** and **Settle final scores** trigger the same jobs on demand.
 2. **Desk slate:**
-   - **Which picks:** every open pick for today, grouped under NBA and NFL. A sport with no picks is hidden entirely.
-   - **Columns:** inside each sport, game lines and player props sit side by side.
+   - **Which picks:** every open pick for today, grouped by sport: NBA and NFL first, then any other sport a manual pick brings (NHL, MLB ...). A sport with no picks is hidden entirely.
+   - **Rows:** each pick is one compact row: the pick, its price and book, its edge (EV %), its units and the sign-off buttons. The queue comes first, sorted by edge (highest first); signed-off picks sit under it, also by edge. Manual picks have no model edge, so they sort last.
+   - **The reason:** under each pick is one plain-English line, such as *Desk makes it a 57% shot; the price needs 55%* or *Projects 30.1 against the 27.5 line*, plus a *Watch:* note when a key player is questionable.
+   - **Details:** click a row (or press `Enter`) to expand it. The expanded view holds the technical breakdown: fair and model probability, Kalshi mid, the sharp anchor, EV, projection, the desk's divergence and EV checks, the value thesis, injuries and rest. It also shows the pick ID (`PK-…`, also on hover), the card switch and undo for a signed pick, and its Discord post.
    - **Older picks:** open picks from earlier days aren't listed. A notice tells you to settle them instead.
 3. **Sign-off:**
    - **Approve** runs the same sign-off as `run_pipeline.py --approve`, with the same quantitative filters, event caps and bankroll check.
@@ -48,15 +50,27 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
      - It refuses a pick that's already graded (WIN, LOSS, PUSH or VOID) or was dispatched to a book.
      - It refuses a signed-off pick whose game has started: a play posted before tip-off stays in the record however the game goes.
      - A declined pick returns only if it still fits the event caps and available cash; once its game has started it can come back to the queue but can't be signed off.
+   - **Units:** every row's units box is editable while the pick is open and its game hasn't started, before or after sign-off. Type a size and press `Enter` (or `U` jumps to the focused row's box; `Esc` puts the old size back).
+     - **AI desk picks** keep their mandates: 2.00u per bet, 1.00u per player prop and the per-game caps. A bigger size is refused with the reason.
+     - **A signed-off pick is re-signed** on the new stake, because its sign-off is bound to the exact terms. The Discord cards, the Verified Ledger and `public_export/data.json` all use the new size.
+     - **Units lock at game time,** like the card and undo, and once a pick is graded, declined or dispatched. The ledger row keeps an audit line (`Units 1.00u -> 1.50u by Captain HZ …`), and an approved stake change journals `STAKE_RESIZED`.
    - **Bankroll effect:** undoing an approval releases the committed stake back to cash. The pick goes back to holding a pending reservation, the same as before you approved it. The journal is append-only, so the reversal is a new `STAKE_UNCOMMITTED` row that cancels the `STAKE_COMMITTED` row, and approving again leaves one net commitment.
    - **Undo and the card:** undo also clears the pick's card, so the next approval chooses again.
    - **Keyboard:**
-     - `J`/`K` move between picks.
+     - `J`/`K` move between picks, and `Enter` opens or closes a pick's details.
      - `A` approves as a free play and `P` approves for premium.
+     - `U` edits the focused pick's units.
      - `T` switches a signed pick between the free and premium cards.
      - `D` declines.
      - `Z` undoes the last approve or decline.
-4. **Discord cards:**
+     - `M` opens **Add manual pick**.
+4. **Manual picks and parlays:** **Add manual pick** (or `M`) logs a play of your own without the AI pipeline: a straight bet or a parlay.
+   - **Fields:** sport, bet type (straight or parlay), the pick or the parlay's legs, the game (optional), book, American odds, units (up to 10.00u), the game's start time (a parlay's earliest leg), the card (free or premium) and an optional write-up. ✕ or `Esc` closes the form.
+   - **It's signed off when you log it,** on the card you pick, so it goes straight onto that Discord card and, as a free play, onto the public site. The desk refuses a play whose start time has passed: the same before-the-game rule as every sign-off.
+   - **What's different from desk picks:** no model price, no EV, no closing line (CLV stays empty) and none of the AI desk's mandates, only the 10.00u cap. The stake still counts against the bankroll. The ledger stores `source = manual` and `bet_type = straight | parlay`; desk picks are `pipeline` / `straight`.
+   - **Units, card and undo** work the same as on desk picks and lock at game time. Undo keeps your write-up.
+   - **Grading:** **Settle final scores** never touches manual picks. Grade them yourself with **Win**, **Loss**, **Push** or **Void**, on the expanded row or in **Open official plays**. Win, Loss and Push open once the game has started; **Void** works any time, for a game that's called off. A graded pick is part of the record and can't be undone.
+5. **Discord cards:**
    - **When they update:** every approve, card switch, decline, undo, write-up edit and pipeline job rewrites both cards in `OUTBOX/discord_briefs/`, which hold signed-off open picks only:
      - `<date>_free_card.md`: the free plays, headed `Breeze Bets - Free Plays`.
      - `<date>_premium_card.md`: the paid membership card, headed `Breeze Bets - Premium Card`.
@@ -71,7 +85,7 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
    - **Footer:** each card ends with the line *Built and run by an AI agent team. Every pick signed off by Captain HZ.* That describes how picks are actually made: the agents build and run the desk, and a human chooses every pick. Keep it true if the process changes.
    - **Mock mode:** a mock desk writes `<date>_free_card_mock.md` and `<date>_premium_card_mock.md`, so it never overwrites the live cards.
    - **Copying:** **Copy free card** and **Copy premium card** put a whole card on the clipboard; the ledger's **Discord cards** section shows both with their own **Copy** buttons. Each approved pick also has **Copy post**.
-5. **Write-ups:** a pick gets its write-up when you approve it, through Approve, Approve all qualified or `run_pipeline.py --approve`. Pending and declined picks never get one, and Undo clears it.
+6. **Write-ups:** a pick gets its write-up when you approve it, through Approve, Approve all qualified or `run_pipeline.py --approve`. Pending and declined picks never get one, and Undo clears it.
    - **Where the facts come from:**
      - **The pick itself:** its ledger row and analysis, plus `live_candidates.json` / `prop_candidates.json`.
      - **Schedule spots:** back-to-backs, NFL short weeks, hangover, letdown, bounce-back, lookahead and sandwich spots.
@@ -85,7 +99,7 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
      - **Checks on its answer:** it is rejected if it uses a number that isn't in the facts, talks about the math (models, Kelly, probabilities, percentages) or isn't 2 to 5 sentences. Em dashes become commas, and every post ends with `@everyone`.
      - **Fallback:** when Ollama is off, slow or rejected, a deterministic template writes the post in the same voice from the strongest three facts. After one failed call Ollama is skipped for 60 seconds, so a batch approve never stalls. `BREEZE_WRITEUP_LLM=off` turns Ollama off.
    - **Editing:** each approved pick shows its post with **Edit** (`Ctrl+Enter` saves, `Esc` cancels), **Regenerate** and **Copy post**. A tag shows whether the text came from Ollama, the desk template or your edit.
-6. **Verified Ledger:**
+7. **Verified Ledger:**
    - **What counts:** only picks that are APPROVED and signed off by Captain HZ. A scanner auto-approval is not a sign-off.
    - **Units risked:** stakes on wins and losses. A push or a void (game cancelled, player DNP or 0 snaps) hands the stake back.
    - **ROI:** net units ÷ units risked.
@@ -93,7 +107,7 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
    - **Record:** W-L-V, where V counts pushes and voids.
    - **CLV (closing line value):** settlement records each pick's price against the sharp closing line. The desk shows the average CLV % and how many picks beat the close. Positive CLV over a decent sample is the best early sign of a real edge, well before the win-loss record means much. Picks without a closing line are left out.
    - **Sample size:** the win rate shows how many settled picks it's based on.
-   - **Breakdowns:** free plays vs premium, NBA vs NFL, and game lines vs player props, each with its own record, units, ROI and CLV. A pick signed off before cards existed counts as a free play.
+   - **Breakdowns:** free plays vs premium, AI desk vs manual, straight vs parlay, by sport, and game lines vs player props, each with its own record, units, ROI and CLV. A pick signed off before cards existed counts as a free play.
 
 The **Live / Mock** toggle chooses which ledger origin the desk shows and which mode the scheduled run uses. It is saved in `data/web_desk.json`.
 
@@ -109,7 +123,7 @@ The task runs `web_server.py --daily-run`. If the PC is asleep at 9:00, it runs 
 
 ## Public export
 
-Every LIVE change (sign-off, card switch, decline, undo, settlement) also rewrites `public_export/data.json`. It holds today's free plays and the settled record, and never pending, declined or open premium picks. It's written only for the real ledger, and `run_pipeline.py --export-public` rewrites it on demand. The schema and its guarantees are in [public-export.md](public-export.md). Pass `--public-dir PATH` to `web_server.py` to export from another `--db`.
+Every LIVE change (sign-off, card switch, units edit, manual pick, grade, decline, undo, settlement) also rewrites `public_export/data.json`. It holds today's free plays and the settled record, and never pending, declined or open premium picks. It's written only for the real ledger, and `run_pipeline.py --export-public` rewrites it on demand. The schema and its guarantees are in [public-export.md](public-export.md). Pass `--public-dir PATH` to `web_server.py` to export from another `--db`.
 
 ## API
 
@@ -123,10 +137,13 @@ Every LIVE change (sign-off, card switch, decline, undo, settlement) also rewrit
 | POST | `/api/picks/{id}/tier` | `{"tier": "free" \| "premium"}` moves a signed-off open pick (refused once the game starts) |
 | POST | `/api/picks/{id}/decline` | Mark DECLINED |
 | POST | `/api/picks/{id}/undo` | APPROVED or DECLINED back to PENDING_CAPTAIN_HZ (open picks only) |
+| POST | `/api/picks/{id}/units` | `{"units": 1.5}` resizes an open pick (refused once the game starts) |
+| POST | `/api/picks/{id}/grade` | `{"result": "win" \| "loss" \| "push" \| "void"}` grades a manual pick (Void any time, the rest once it has started) |
+| POST | `/api/picks/manual` | Logs a manual pick, signed off: `{"sport", "bet_type", "pick", "book", "odds", "units", "starts_at" (UTC ISO), "tier", "writeup"?, "event"?}` |
 | POST | `/api/picks/{id}/writeup` | `{"text": "..."}` saves your edit, `{"regenerate": true}` writes a fresh one (approved picks only) |
 | POST | `/api/picks/approve-all` | Sign off every qualified unsigned pick (`{"tier": ...}` optional, default free) |
 | POST | `/api/scan` | Background stats + scan (`{"mode": "mock"}` optional) |
 | POST | `/api/settle` | Background settlement |
 | POST | `/api/settings` | `{"mode": "live" \| "mock"}` |
 
-The code lives in `web_server.py` (HTTP and routes), `src/web/desk.py` (slate, tracker and actions), `src/core/tiers.py` (free / premium cards and the game-time lock), `src/web/public_export.py` (the public data.json), `src/web/jobs.py` (pipeline jobs, the lock and the scheduler), `templates/writeup_generator.py` (facts, Ollama and the template voice), `templates/discord_templates.py` (the post format) and `static/` (the page). The tests are in `tests/test_web_desk.py`, `tests/test_writeups.py`, `tests/test_tiers.py` and `tests/test_public_export.py`.
+The code lives in `web_server.py` (HTTP and routes), `src/web/desk.py` (slate, tracker and actions), `src/core/tiers.py` (free / premium cards and the game-time lock), `src/core/units.py` (unit edits and their lock), `src/core/manual_picks.py` (manual picks, parlays and grading), `src/web/public_export.py` (the public data.json), `src/web/jobs.py` (pipeline jobs, the lock and the scheduler), `templates/writeup_generator.py` (facts, Ollama and the template voice), `templates/discord_templates.py` (the post format) and `static/` (the page). The tests are in `tests/test_web_desk.py`, `tests/test_writeups.py`, `tests/test_tiers.py`, `tests/test_manual_and_units.py` and `tests/test_public_export.py`.

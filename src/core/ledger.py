@@ -33,6 +33,11 @@ Hard-coded desk mandates (independent of BANKROLL_UNITS):
         player props                                         max 2.0u open
       and a combined single-game ceiling of 4.0u, so a 2.0u spread never
       starves the props on the same game (up to two 1.0u props still fit)
+
+Manual picks (source 'manual', src/core/manual_picks.py) are Captain HZ's own
+plays, parlays included, so the pipeline mandates above don't apply to them:
+only a positive stake up to MAX_MANUAL_UNITS. They still commit stake against
+the bankroll like any approved position.
 """
 
 from __future__ import annotations
@@ -60,6 +65,7 @@ MAX_STAKE_UNITS: float = 2.0
 MAX_GAME_EVENT_UNITS: float = 2.0                        # game-line bucket, per event_id
 MAX_PROP_EVENT_UNITS: float = 2.0                        # player-prop bucket, per event_id
 MAX_EVENT_UNITS: float = MAX_GAME_EVENT_UNITS + MAX_PROP_EVENT_UNITS   # 4.0u combined
+MAX_MANUAL_UNITS: float = 10.0                           # typo guard for Captain HZ's own plays
 BUCKET_GAME = db.EXPOSURE_BUCKET_GAME
 BUCKET_PROP = db.EXPOSURE_BUCKET_PROP
 SINGLE_MARKETS: frozenset[str] = frozenset({"h2h", "spreads", "totals", "kalshi_binary",
@@ -163,6 +169,13 @@ def mandate_violations(pick: dict[str, Any], existing_event_units: float = 0.0,
     which is the conservative reading.
     """
     out: list[str] = []
+    stake = float(pick.get("kelly_units") or 0.0)
+    if pick.get("source") == db.SOURCE_MANUAL:
+        if stake <= 0.0:
+            out.append("Stake must be positive")
+        elif stake > MAX_MANUAL_UNITS + _EPS:
+            out.append(f"Stake {stake:.2f}u exceeds {MAX_MANUAL_UNITS:.1f}u per manual play")
+        return out
     odds = pick.get("offered_american")
     if odds is None:
         out.append("offered_american missing")
@@ -170,11 +183,10 @@ def mandate_violations(pick: dict[str, Any], existing_event_units: float = 0.0,
         out.append(f"Odds {int(odds):+d} worse than {ODDS_FLOOR_AMERICAN} floor")
     legs = pick.get("legs", 1)
     n_legs = len(legs) if isinstance(legs, (list, tuple)) else int(legs or 1)
-    bet_type = str(pick.get("bet_type", "single")).lower()
-    if n_legs != 1 or bet_type != "single" or pick.get("market_type") not in SINGLE_MARKETS:
+    bet_type = str(pick.get("bet_type") or "single").lower()
+    if n_legs != 1 or bet_type not in ("single", db.BET_STRAIGHT)             or pick.get("market_type") not in SINGLE_MARKETS:
         out.append(f"Straight singles only (bet_type={bet_type}, legs={n_legs}, "
                    f"market={pick.get('market_type')})")
-    stake = float(pick.get("kelly_units") or 0.0)
     if stake <= 0.0:
         out.append("Stake must be positive")
     elif stake > MAX_STAKE_UNITS + _EPS:
@@ -462,6 +474,8 @@ class Ledger:
                                   "signoff_at": None, "signoff_hash": None,
                                   "tier": None, "tier_set_at": None,
                                   "discord_writeup": None, "writeup_source": None}
+        if p.get("source") == db.SOURCE_MANUAL:          # Captain HZ wrote it; keep it
+            del fields["discord_writeup"], fields["writeup_source"]
         if note:
             fields["hitl_reason"] = f"{p['hitl_reason'] or ''} | {note}".strip(" |")
         db.update_pick(self.conn, pick_id, **fields)
@@ -476,6 +490,42 @@ class Ledger:
         if not 0.0 < units <= float(p["kelly_units"]) + _EPS:
             raise ValueError(f"resize must be in (0, {p['kelly_units']}]")
         db.update_pick(self.conn, pick_id, kelly_units=round(units, 2))
+        return db.get_pick(self.conn, pick_id)  # type: ignore[return-value]
+
+    def set_stake(self, pick_id: str, units: float, note: str | None = None) -> dict[str, Any]:
+        """Captain HZ resizes an open, undispatched APPROVED or PENDING stake (up or down).
+
+        The new stake must pass the same mandates as a new position (event caps
+        counted without this pick) and any increase must fit available cash.
+        An APPROVED stake journals ``STAKE_RESIZED`` for the difference, so the
+        bankroll stays derived from the rows. Game-time locking is the caller's
+        job (src/core/units.py).
+        """
+        p = self._open_pick(pick_id)
+        if p["result"] != "UNSETTLED":
+            raise ValueError(f"{pick_id} is already settled ({p['result']})")
+        if p["dispatched_at"]:
+            raise ValueError(f"{pick_id} was already dispatched to a book")
+        if p["hitl_status"] not in (HITL_APPROVED, HITL_PENDING):
+            raise ValueError(f"{pick_id} is {p['hitl_status']}; only open picks can be resized")
+        new = round(float(units), 2)
+        old = float(p["kelly_units"] or 0.0)
+        candidate = {**p, "kelly_units": new}
+        problems = mandate_violations(candidate, *self.event_exposures(candidate))
+        if problems:
+            raise MandateViolation("; ".join(problems))
+        delta = new - old
+        if delta > _EPS and delta > self.available_cash() + _EPS:
+            raise InsufficientBankroll(f"{delta:.2f}u more exceeds available cash "
+                                       f"{self.available_cash():.2f}u")
+        fields: dict[str, Any] = {"kelly_units": new}
+        if note:
+            fields["hitl_reason"] = f"{p['hitl_reason'] or ''} | {note}".strip(" |")
+        db.update_pick(self.conn, pick_id, **fields)
+        if p["hitl_status"] == HITL_APPROVED:
+            self._journal(pick_id, "STAKE_RESIZED", -delta)
+        else:
+            self._journal(pick_id, "RESERVATION_RESIZED", 0.0)
         return db.get_pick(self.conn, pick_id)  # type: ignore[return-value]
 
     def settle_position(self, pick_id: str, status: str, now: datetime | None = None) -> bool:

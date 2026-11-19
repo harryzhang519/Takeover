@@ -10,6 +10,10 @@ refuse:
     write-ups    writeup_generator          capper blurb, generated on approval only
     slate        open picks for today, grouped NBA / NFL (empty sports omitted)
     tier         free / premium card for a signed-off pick; locks at game time
+    units        resize an open pick (before or after sign-off); locks at game time
+    manual       Captain HZ logs his own straight bet or parlay (signed off on entry)
+    grade        settle a manual pick Win / Loss / Push / Void (pipeline picks settle
+                 from final scores)
     tracker      official picks only: APPROVED *and* signed off by Captain HZ
     discord      free and premium cards of signed-off open picks, written to OUTBOX
 
@@ -21,21 +25,24 @@ Tracker math (all in units):
     record   = W-L-V, where V counts PUSH and VOID (CANCELLED: game off / DNP)
     CLV      = average closing line value % over settled picks that have one,
                and the share of them that beat the close (CLV > 0)
-    splits   = by sport, by game lines vs player props, and by free vs premium
+    splits   = by sport, by game lines vs player props, by free vs premium, by
+               pipeline vs manual, and by straight vs parlay
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import re
 import sqlite3
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from src.core import database as db
+from src.core import manual_picks as mp
 from src.core.engine import HITL_APPROVED, HITL_DECLINED, HITL_PENDING
-from src.core.ledger import Ledger, undo_pick_decision
+from src.core.ledger import MAX_MANUAL_UNITS, Ledger, undo_pick_decision
 from src.core.orchestrator import OPERATOR, quantitative_filter_reasons, sign_off
 from src.core.prop_model import PROP_MARKETS, is_prop_market
 from src.core.tiers import (
@@ -47,6 +54,7 @@ from src.core.tiers import (
     set_tier,
     tier_locked_reason,
 )
+from src.core.units import set_units, units_locked_reason
 from src.data.teams import SPORT_TO_LEAGUE
 from templates import writeup_generator as wg
 from templates.discord_templates import discord_post, render_tier_card
@@ -84,6 +92,8 @@ def league_of(p: dict[str, Any]) -> str:
     lg = SPORT_TO_LEAGUE.get(p.get("sport") or "")
     if lg:
         return lg
+    if mp.is_manual(p):
+        return p.get("sport") or "Other"
     m = PROP_MARKETS.get(p.get("market_type") or "")
     return m.league if m else "OTHER"
 
@@ -102,6 +112,8 @@ def _analysis(p: dict[str, Any]) -> dict[str, Any]:
 def pick_label(p: dict[str, Any]) -> str:
     """Bet-slip wording: 'Celtics -3.5', 'Over 221.5', 'J. Tatum Over 27.5 PTS', 'Celtics ML'."""
     mt, sel, pt = p.get("market_type"), p.get("selection") or "", p.get("line_point")
+    if mp.is_manual(p):
+        return sel
     if is_prop_market(mt):
         line = "" if pt is None else f" {pt:g}"
         return f"{sel}{line} {PROP_MARKETS[mt].label}"
@@ -112,6 +124,50 @@ def pick_label(p: dict[str, Any]) -> str:
     return f"{sel} ML"
 
 
+def market_label(p: dict[str, Any]) -> str:
+    """'Spread', 'PTS', 'Moneyline (Kalshi)' ... and 'Straight' / 'Parlay' for manual plays."""
+    if mp.is_manual(p):
+        return mp.BET_LABELS.get(p.get("bet_type") or "", "Straight")
+    if is_prop_market(p.get("market_type")):
+        return PROP_MARKETS[p["market_type"]].label
+    return GAME_MARKET_LABELS.get(p.get("market_type") or "", "Line")
+
+
+def _pct(x: Any) -> str:
+    return f"{float(x) * 100:.0f}%"
+
+
+def plain_reason(p: dict[str, Any], a: dict[str, Any] | None = None) -> str:
+    """One plain-English line for the desk row; the math stays in the expanded details."""
+    if mp.is_manual(p):
+        kind = mp.BET_LABELS.get(p.get("bet_type") or "", "Straight").lower()
+        return f"Your own {kind}, logged on the desk. No model price, no CLV."
+    a = _analysis(p) if a is None else a
+    dec = float(p.get("offered_decimal") or 0.0)
+    needs = f"the price needs {_pct(1.0 / dec)}" if dec > 1.0 else "no price"
+    if is_prop_market(p.get("market_type")):
+        proj, line, model = a.get("projection"), p.get("line_point"), p.get("model_prob")
+        head = (f"Projects {float(proj):.1f} against the {float(line):g} line"
+                if proj is not None and line is not None else "The model likes the number")
+        text = f"{head}; model {_pct(model)}, {needs}." if model else f"{head}."
+    else:
+        fair = p.get("fair_prob")
+        text = f"Desk makes it a {_pct(fair)} shot; {needs}." if fair else "Desk likes the price."
+    watch = a.get("key_questionable") or []
+    if watch:
+        text += f" Watch: {str(watch[0]).split(' (')[0]} is questionable."
+    return text
+
+
+_AUDIT = re.compile(r"^(Approved|Undone|Declined|Units|Manual) ")
+
+
+def _checks(p: dict[str, Any]) -> list[str]:
+    """The pipeline's technical notes (divergence, sharp-only EV, trims ...), minus audit lines."""
+    parts = (s.strip() for s in (p.get("hitl_reason") or "").replace("|", ";").split(";"))
+    return [s for s in parts if s and not _AUDIT.match(s)]
+
+
 def pick_view(p: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
     """JSON-safe view of one ledger row for the browser."""
     now = now or db.utcnow()
@@ -119,11 +175,19 @@ def pick_view(p: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
     a = _analysis(p)
     commence = p.get("commence_time")
     projection = a.get("projection")
+    official = p.get("hitl_status") == HITL_APPROVED and bool(p.get("signoff_at"))
     return {
         "pick_id": p["pick_id"], "origin": p.get("origin"), "league": league_of(p),
         "kind": "prop" if prop else "game", "market_type": p.get("market_type"),
-        "market_label": (PROP_MARKETS[p["market_type"]].label if prop
-                         else GAME_MARKET_LABELS.get(p.get("market_type") or "", "Line")),
+        "market_label": market_label(p),
+        "source": p.get("source") or db.SOURCE_PIPELINE,
+        "bet_type": p.get("bet_type") or db.BET_STRAIGHT,
+        "reason": plain_reason(p, a), "checks": _checks(p), "thesis": a.get("value_thesis"),
+        "injuries": a.get("injuries") or [], "rest": a.get("rest"),
+        "kalshi_mid_prob": p.get("kalshi_mid_prob"),
+        "benchmark": (None if p.get("benchmark_american") is None
+                      else f"{p.get('benchmark_source') or 'Sharp'} "
+                           f"{int(p['benchmark_american']):+d}"),
         "event": p.get("event_name") or p.get("event_id"), "selection": p.get("selection"),
         "label": pick_label(p), "line_point": p.get("line_point"),
         "bookmaker": p.get("bookmaker"), "offered_american": p.get("offered_american"),
@@ -146,6 +210,8 @@ def pick_view(p: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
         "writeup": p.get("discord_writeup"), "writeup_source": p.get("writeup_source"),
         "tier": effective_tier(p),
         "tier_locked": effective_tier(p) is not None and tier_locked_reason(p, now) is not None,
+        "units_locked": units_locked_reason(p, now) is not None,
+        "gradable": mp.is_manual(p) and official and p.get("result") == "UNSETTLED",
     }
 
 
@@ -171,7 +237,7 @@ def slate(conn: sqlite3.Connection, origin: str, now: datetime | None = None) ->
                           (origin, since))
     views = [with_post(pick_view(r, now)) for r in rows]
     sports = []
-    for lg in SPORT_ORDER:
+    for lg in leagues_in(views):
         mine = sorted((v for v in views if v["league"] == lg), key=_sort_key)
         if not mine:
             continue
@@ -195,7 +261,15 @@ def slate(conn: sqlite3.Connection, origin: str, now: datetime | None = None) ->
         "tier_counts": {t: sum(v["tier"] == t for v in signed_views) for t in TIERS},
         "stale_open": int(stale),
         "declined": [pick_view(r, now) for r in declined],
+        "manual": {"sports": list(mp.SPORTS), "bet_types": list(mp.BET_TYPES),
+                   "max_units": MAX_MANUAL_UNITS},
     }
+
+
+def leagues_in(views: list[dict[str, Any]]) -> list[str]:
+    """NBA and NFL in desk order, then any other league a manual pick brought, A-Z."""
+    present = {v["league"] for v in views}
+    return [lg for lg in SPORT_ORDER if lg in present] + sorted(present - set(SPORT_ORDER))
 
 
 # ==========================================================================
@@ -223,7 +297,7 @@ def approve(conn: sqlite3.Connection, pick_id: str, now: datetime | None = None,
     if p["signoff_at"] and p["hitl_status"] == HITL_APPROVED:
         if tier is not None and effective_tier(p) != wanted:
             return change_tier(conn, pick_id, wanted, now)
-        if not p["discord_writeup"]:
+        if not p["discord_writeup"] and not mp.is_manual(p):
             p = _ensure_writeup(conn, pick_id) or p
         return with_post(pick_view(p, now))
     if p["hitl_status"] not in (HITL_PENDING, HITL_APPROVED):
@@ -232,7 +306,8 @@ def approve(conn: sqlite3.Connection, pick_id: str, now: datetime | None = None,
         p = sign_off(conn, pick_id, now=now, tier=wanted)
     except (KeyError, ValueError, PermissionError) as exc:
         raise DeskError(str(exc).strip("'\"")) from exc
-    p = _ensure_writeup(conn, pick_id) or p
+    if not mp.is_manual(p):                 # Captain HZ's own play keeps his own write-up
+        p = _ensure_writeup(conn, pick_id) or p
     return with_post(pick_view(p, now))
 
 
@@ -245,6 +320,43 @@ def change_tier(conn: sqlite3.Connection, pick_id: str, tier: str | None,
     except ValueError as exc:
         raise DeskError(str(exc), 400 if "unknown tier" in str(exc) else 409) from exc
     return with_post(pick_view(p, now))
+
+
+def change_units(conn: sqlite3.Connection, pick_id: str, units: Any,
+                 now: datetime | None = None) -> dict[str, Any]:
+    """Resize an open pick before its game starts (src/core/units.py)."""
+    _require(conn, pick_id)
+    try:
+        p = set_units(conn, pick_id, units, now)
+    except ValueError as exc:
+        raise DeskError(str(exc), 400 if "must be" in str(exc) else 409) from exc
+    return with_post(pick_view(p, now))
+
+
+def add_manual(conn: sqlite3.Connection, origin: str, form: dict[str, Any],
+               now: datetime | None = None) -> dict[str, Any]:
+    """Log Captain HZ's own straight bet or parlay, signed off on entry (src/core/manual_picks.py)."""
+    _check_origin(origin)
+    try:
+        p = mp.create_manual_pick(
+            conn, origin=origin, sport=form.get("sport"), bet_type=form.get("bet_type"),
+            description=form.get("pick"), book=form.get("book"), american=form.get("odds"),
+            units=form.get("units"), starts_at=form.get("starts_at"), tier=form.get("tier"),
+            writeup=form.get("writeup"), event=form.get("event"), now=now)
+    except ValueError as exc:
+        raise DeskError(str(exc), 400) from exc
+    return with_post(pick_view(p, now))
+
+
+def grade(conn: sqlite3.Connection, pick_id: str, result: Any,
+          now: datetime | None = None) -> dict[str, Any]:
+    """Captain HZ grades a manual pick Win / Loss / Push / Void."""
+    _require(conn, pick_id)
+    try:
+        p = mp.settle_manual_pick(conn, pick_id, result, now)
+    except ValueError as exc:
+        raise DeskError(str(exc), 400 if "must be" in str(exc) else 409) from exc
+    return pick_view(p, now)
 
 
 def _ensure_writeup(conn: sqlite3.Connection, pick_id: str,
@@ -372,7 +484,14 @@ def tracker(conn: sqlite3.Connection, origin: str, now: datetime | None = None,
     return {
         "origin": origin, "summary": summary,
         "by_league": {lg: record_stats([r for r in settled if league_of(r) == lg])
-                      for lg in SPORT_ORDER},
+                      for lg in SPORT_ORDER + tuple(sorted({league_of(r) for r in settled}
+                                                           - set(SPORT_ORDER)))},
+        "by_source": {s: record_stats([r for r in settled
+                                       if (r.get("source") or db.SOURCE_PIPELINE) == s])
+                      for s in (db.SOURCE_PIPELINE, db.SOURCE_MANUAL)},
+        "by_bet_type": {b: record_stats([r for r in settled
+                                         if (r.get("bet_type") or db.BET_STRAIGHT) == b])
+                        for b in mp.BET_TYPES},
         "by_kind": {"game": record_stats([r for r in settled if not is_prop_market(r["market_type"])]),
                     "prop": record_stats([r for r in settled if is_prop_market(r["market_type"])])},
         "by_tier": {t: record_stats([r for r in settled if effective_tier(r) == t]) for t in TIERS},
@@ -404,7 +523,7 @@ def discord_drop(conn: sqlite3.Connection, origin: str, now: datetime | None = N
         if effective_tier(r) != tier:
             continue
         v = pick_view(r, now)
-        if not v["writeup"]:
+        if not v["writeup"] and not mp.is_manual(r):
             v["writeup"] = wg.generate_writeup(conn, r, llm=lambda _prompt: None)[0]
         views.append(v)
     day = local_day_start(now).strftime("%A, %B %d").replace(" 0", " ")

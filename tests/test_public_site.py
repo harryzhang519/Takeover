@@ -61,7 +61,7 @@ def test_footer_carries_the_confirmed_legal_copy() -> None:
                  "0808 8020 133", "gamblingtherapy.org", "Not financial advice"):
         assert line in html, line
     assert html.count("Built and run by an AI agent team. Every pick signed off by Captain HZ.") >= 2
-    assert "parlay" in html.lower()
+    assert "no parlays" not in html.lower()                  # parlays can be on the record now
 
 
 def test_site_reads_only_schema_fields() -> None:

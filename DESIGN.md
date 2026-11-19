@@ -215,13 +215,13 @@ Scope: this records the public site at `site/` only. The operator desk at `stati
 
 **Creative North Star: "The Punch Clock"**
 
-Every pick is an office time card. It is punched in before the game and punched out with its result, and it never leaves the rack. The page is an enamel-green office wall. A green clock housing holds the footage, or the live dial when there is none, behind a steel-bezeled glass window. Manila card stock carries free plays and pink stock carries premium. Violet ribbon ink records punched times and wins, red ribbon ink records losses, and near-black print sets everything else. Flat brushed steel makes the name plate across the top, the slot the cards come out of, and the pocket that holds the record.
+Every pick is an office time card. It is punched in before the game and punched out with its result, and it never leaves the rack. The page is an enamel-green office wall. A green clock housing holds the footage, or the live dial when there is none, behind a steel-bezeled glass window. Manila card stock carries every pick and every total; the result stamp and the Free / Premium chip say what each one is, and pink stock is kept for the premium sign-up card. Violet ribbon ink records punched times and wins, red ribbon ink records losses, and near-black print sets everything else. Flat brushed steel makes the name plate across the top, the slot the cards come out of, and the pocket that holds the record.
 
 The density is that of an office form: ruled columns, printed condensed labels, machine-printed mono numerals, and one dominant element per card (the violet punched time). Materials stay physical but flat, as solid card stock with a single soft drop to lift it off the wall. Gradients, glows and neon are absent. The page turns down the capper template of a neon "lock" hero over a row of glowing pick cards and a win-rate banner.
 
 **Key Characteristics:**
 - Enamel-green wall as the page ground; cream text on the wall, near-black ink on card stock.
-- Tier is shown by card-stock colour: manila is free, pink is premium.
+- Tier is shown in print, not stock: a Free chip, an ink PREMIUM chip or badge. Pink is never a row or slip colour, because pink-on-a-row reads as a loss at a glance.
 - Violet ink is the "punched" voice (times, wins, the clock hub); red ink is used only for losses, negatives and "Started".
 - Condensed uppercase grotesque for print, Martian Mono with tabular figures for every time and number, and Sofia Sans for prose.
 - Rubber-stamp marks (outlined, uppercase, rotated 1.5 to 2 degrees) for punches and results.
@@ -241,7 +241,7 @@ An enamel-green office with cream paper stock and two ribbon inks. Colour carrie
 - **Manila Card Stock** (card): free-play time cards, the totals card, the how-it-works time card, the free tier slip, ledger rows, the primary Join button, and the skip link.
 - **Lit Manila** (card-lit): the primary Join button's hover stock, one step lighter than manila.
 - **Manila Rule** (card-rule): ruled columns and row dividers on manila (1.5px solid; dashed above write-ups).
-- **Premium Pink Stock** (premium): the premium card, the premium tier slip and premium ledger rows. It also serves as text on ink for the premium chip and the ink Join button.
+- **Premium Pink Stock** (premium): the premium sign-up card only. It also serves as text on ink for the premium chip and the ink Join button.
 - **Pink Rule** (premium-rule): ruled dividers on pink stock.
 
 ### Tertiary
@@ -251,7 +251,7 @@ An enamel-green office with cream paper stock and two ribbon inks. Colour carrie
 ### Neutral
 - **Ribbon Black** (ink): all print on card stock, ink buttons and the card tab, the premium chip, and positive values.
 - **Faded Ink** (ink-2): printed labels, metadata, rules under card headers, the free chip, and PUSH and VOID stamps.
-- **Faded Ink on Pink** (ink-2-on-premium): ink-2 is rescoped to a pink-tinted brown on premium stock (premium rows, slip and card) so secondary print stays warm, not grey.
+- **Faded Ink on Pink** (ink-2-on-premium): ink-2 is rescoped to a pink-tinted brown on the premium card so secondary print stays warm, not grey.
 - **Cream** (cream): headlines and text on the wall, outline controls on the wall, and the focus ring on the wall.
 - **Mist** (mist): ledes, section notes and footer body on the wall.
 - **Wall Hairline** (wall-hairline): the 1px rule above the hero tagline, a translucent mist line on the clock housing.
@@ -259,7 +259,7 @@ An enamel-green office with cream paper stock and two ribbon inks. Colour carrie
 - **Steel / Steel Highlight / Steel Shadow** (steel, steel-hi, steel-lo): the name plate, window bezel, card slot and ledger row separators (steel); the record pocket, plate underline and scrollbar thumb (steel-lo). steel-hi is declared but sparsely used.
 
 ### Named Rules
-**The Card Stock Rule.** Tier is card-stock colour. Free is manila and premium is pink, wherever a pick or a total appears: card, slip, ledger row. A chip repeats the tier in text, but the stock is the primary signal.
+**The Card Stock Rule.** Every pick and every total is manila stock: time card, tier slip, ledger row. Tier is printed, not dyed: a Free chip, and an ink PREMIUM chip on rows and an ink PREMIUM badge on the premium tier slip. Result is the stamp (violet WIN, red LOSS, faded PUSH / VOID). Pink stock is reserved for the premium sign-up card, so no row or total is ever tinted in a way that reads like a loss.
 
 **The Ribbon Ink Rule.** Positive values print in ink (near-black) with the sign carrying direction: "+1.95u", "−2.00u", using a true minus (U+2212). Negatives are red ribbon ink. Zero and missing values ("—") stay plain ink. Nothing is green: the wall owns green, so green never means "up".
 

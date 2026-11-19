@@ -17,6 +17,12 @@ API (JSON):
     POST /api/picks/{id}/decline      -> DECLINED (run_pipeline.py --decline)
     POST /api/picks/{id}/undo         APPROVED / DECLINED -> PENDING (run_pipeline.py --undo)
     POST /api/picks/{id}/writeup      {"text": "..."} saves an edit, {"regenerate": true} redoes it
+    POST /api/picks/{id}/units        {"units": 1.5} resizes an open pick (locks at game time)
+    POST /api/picks/{id}/grade        {"result": "win" | "loss" | "push" | "void"} grades a
+                                      manual pick (Void any time, the rest once it has started)
+    POST /api/picks/manual            logs Captain HZ's own straight bet or parlay, signed off:
+                                      {"sport", "bet_type", "pick", "book", "odds", "units",
+                                       "starts_at" (UTC ISO), "tier", "writeup"?, "event"?}
     POST /api/picks/approve-all       sign off every qualified unsigned pick on today's slate
                                       ({"tier": ...} picks their card, default free)
     POST /api/scan                    background: --update-stats --scan (or --mock)
@@ -67,7 +73,7 @@ LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "[::1]"})
 MAX_BODY = 16 * 1024
 SCHEDULE_HOUR, SCHEDULE_MINUTE = 9, 0
 PICK_ACTION = re.compile(
-    r"^/api/picks/(PK-[0-9a-f]{6,40})/(approve|decline|undo|writeup|tier)$")
+    r"^/api/picks/(PK-[0-9a-f]{6,40})/(approve|decline|undo|writeup|tier|units|grade)$")
 
 
 # ==========================================================================
@@ -206,11 +212,23 @@ class DeskApp:
                     view = desk.approve(conn, pick_id, tier=self._tier(body, required=False))
                 elif action == "tier":
                     view = desk.change_tier(conn, pick_id, self._tier(body, required=True))
+                elif action == "units":
+                    view = desk.change_units(conn, pick_id, body.get("units"))
+                elif action == "grade":
+                    view = desk.grade(conn, pick_id, body.get("result"))
                 else:
                     view = {"decline": desk.decline, "undo": desk.undo}[action](conn, pick_id)
             finally:
                 conn.close()
             return 200, {"pick": view, "drop_paths": self._paths(self.refresh_drop(view["origin"]))}
+        if path == "/api/picks/manual":
+            origin = self._origin(query)
+            conn = self.connect()
+            try:
+                view = desk.add_manual(conn, origin, body)
+            finally:
+                conn.close()
+            return 200, {"pick": view, "drop_paths": self._paths(self.refresh_drop(origin))}
         if path == "/api/picks/approve-all":
             origin = self._origin(query)
             conn = self.connect()

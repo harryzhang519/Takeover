@@ -36,6 +36,7 @@
       <button type="button" class="btn btn-go" id="act-scan">Run 9:00 scan now</button>
       <button type="button" class="btn" id="act-settle">Settle final scores</button>
       <button type="button" class="btn" id="act-approve-all">Approve all qualified</button>
+      <button type="button" class="btn" id="act-manual">Add manual pick <kbd>M</kbd></button>
       <button type="button" class="btn" id="act-copy-free">Copy free card</button>
       <button type="button" class="btn" id="act-copy-premium">Copy premium card</button>
     </div>
@@ -48,7 +49,7 @@
         <h1 id="slate-h">9:00 AM Desk Slate</h1>
         <p class="col-note" id="slate-note">Captain HZ sign-off queue</p>
       </div>
-      <p class="keys">Keys: <kbd>J</kbd>/<kbd>K</kbd> move, <kbd>A</kbd> approve as a free play, <kbd>P</kbd> approve for premium, <kbd>T</kbd> switch a signed pick's card, <kbd>D</kbd> decline, <kbd>Z</kbd> undo the last one.</p>
+      <p class="keys">Keys: <kbd>J</kbd>/<kbd>K</kbd> move, <kbd>Enter</kbd> details, <kbd>A</kbd> approve as a free play, <kbd>P</kbd> approve for premium, <kbd>U</kbd> edit units, <kbd>T</kbd> switch a signed pick's card, <kbd>D</kbd> decline, <kbd>Z</kbd> undo the last one, <kbd>M</kbd> add a manual pick. Click a row for its details.</p>
       <div id="stale" class="notice" hidden></div>
       <div id="sports"></div>
       <details class="declined" id="declined" hidden>
@@ -60,7 +61,7 @@
     <aside class="ledger" aria-labelledby="ledger-h">
       <div class="col-head">
         <h2 id="ledger-h">Verified Ledger</h2>
-        <p class="col-note">Units only, zero parlay tax</p>
+        <p class="col-note">Units only, signed-off plays</p>
       </div>
 
       <table class="split" aria-label="Performance by segment">
@@ -86,8 +87,46 @@
   </main>
 
   <footer class="rules">
-    <p>Straight singles only. Game lines size at quarter-Kelly up to 2.00u; official player props are 1.00u flat. Per game: 2.0u game lines, 2.0u props, 4.0u combined. Pass if juice moves past -130.</p>
+    <p>AI desk picks: straight singles only. Game lines size at quarter-Kelly up to 2.00u; official player props are 1.00u flat. Per game: 2.0u game lines, 2.0u props, 4.0u combined. Pass if juice moves past -130. Manual picks are your own plays, parlays allowed, up to 10.00u. Units, cards and sign-offs lock at game time.</p>
   </footer>
+
+  <dialog class="manual" id="manual" aria-labelledby="manual-h">
+    <form id="manual-form" novalidate>
+      <div class="m-head">
+        <h2 id="manual-h">Add manual pick</h2>
+        <button type="button" class="m-close" id="m-close" aria-label="Close">&#x2715;</button>
+      </div>
+      <p class="m-note">Your own play, logged and signed off now. It goes on the record like a desk pick, with no model price or CLV, and you grade it yourself.</p>
+      <div class="m-grid">
+        <label class="m-field">Sport<select name="sport" id="m-sport" required></select></label>
+        <fieldset class="m-field m-seg"><legend>Bet type</legend>
+          <label><input type="radio" name="bet_type" value="straight" checked> Straight</label>
+          <label><input type="radio" name="bet_type" value="parlay"> Parlay</label>
+        </fieldset>
+        <label class="m-field m-wide"><span id="m-pick-l">Pick</span>
+          <textarea name="pick" id="m-pick" rows="2" maxlength="300" required></textarea></label>
+        <label class="m-field m-wide"><span>Game <span class="m-opt">optional</span></span>
+          <input name="event" type="text" maxlength="160" placeholder="Boston Celtics @ Milwaukee Bucks"></label>
+        <label class="m-field">Book<input name="book" type="text" maxlength="80" list="m-books" required></label>
+        <label class="m-field">American odds<input name="odds" type="text" inputmode="numeric" placeholder="-110" required></label>
+        <label class="m-field">Units<input name="units" id="m-units" type="number" inputmode="decimal" min="0.05" max="10" step="0.05" value="1.00" required></label>
+        <label class="m-field"><span id="m-start-l">Game starts</span><input name="starts_at" type="datetime-local" required></label>
+        <fieldset class="m-field m-seg"><legend>Card</legend>
+          <label><input type="radio" name="tier" value="FREE" checked> Free</label>
+          <label><input type="radio" name="tier" value="PREMIUM"> Premium</label>
+        </fieldset>
+        <label class="m-field m-wide"><span>Write-up <span class="m-opt">optional</span></span>
+          <textarea name="writeup" rows="3" maxlength="2000"></textarea></label>
+      </div>
+      <datalist id="m-books"><option>DraftKings</option><option>FanDuel</option><option>BetMGM</option>
+        <option>Caesars</option><option>bet365</option><option>ESPN BET</option><option>theScore Bet</option>
+        <option>Kalshi</option><option>Polymarket</option></datalist>
+      <p class="m-error" id="m-error" role="alert" hidden></p>
+      <div class="m-act">
+        <button type="submit" class="btn btn-approve" id="m-submit">Log and sign off</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden>
     <span id="toast-msg"></span>

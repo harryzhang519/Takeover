@@ -1,0 +1,405 @@
+"""Editable units, manual picks and parlays, and manual grading on the desk.
+
+Covers: unit edits before and after sign-off, the game-time lock, re-signing,
+the bankroll journal, and that Discord cards, the tracker and the public export
+use the new size; manual straight bets and parlays (validation, the pre-game
+rule, source / bet_type in the ledger and the public schema, no CLV, kept away
+from the pipeline's settler); manual Win / Loss / Push / Void grading; and the
+HTTP routes. Everything lives in tmp_path; nothing touches data/takeover.db.
+Run: python -m pytest tests/test_manual_and_units.py -v
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import sys
+import threading
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import web_server  # noqa: E402
+from src.core import database as db  # noqa: E402
+from src.core import manual_picks as mp  # noqa: E402
+from src.core.engine import HITL_APPROVED, HITL_PENDING  # noqa: E402
+from src.core.ledger import Ledger  # noqa: E402
+from src.core.orchestrator import captain_hz_approval_gate, signoff_hash  # noqa: E402
+from src.core.schema_validator import load_schema, validate  # noqa: E402
+from src.core.units import set_units  # noqa: E402
+from src.data.settler import (  # noqa: E402
+    grade_settled_games,
+    run_mock_settlement,
+    update_closing_lines,
+)
+from src.web import desk  # noqa: E402
+from src.web import public_export as pe  # noqa: E402
+from tests.test_public_export import PRIVATE_FIELDS, _keys  # noqa: E402
+
+NOW = datetime(2026, 11, 14, 12, 0).astimezone()
+LIVE, MOCK = db.ORIGIN_LIVE, db.ORIGIN_MOCK
+
+
+@pytest.fixture
+def conn(tmp_path):
+    c = db.connect(tmp_path / "takeover.db")
+    yield c
+    c.close()
+
+
+def _pick(pick_id: str, *, hours: float = 3.0, origin: str = LIVE, units: float = 1.0,
+          **kw) -> dict:
+    p = {"pick_id": pick_id, "commence_time": db.iso(NOW + timedelta(hours=hours)),
+         "sport": "basketball_nba", "event_id": f"ev-{pick_id}",
+         "event_name": "Boston Celtics @ Milwaukee Bucks", "market_type": "spreads",
+         "selection": "Boston Celtics", "line_point": -3.5, "bookmaker": "DraftKings",
+         "offered_american": 105, "fair_prob": 0.55, "ev_percent": 12.75, "kelly_units": units,
+         "hitl_status": HITL_PENDING, "hitl_reason": "", "origin": origin}
+    p.update(kw)
+    return p
+
+
+def _record(conn, *picks, origin: str = LIVE) -> Ledger:
+    led = Ledger(conn, origin)
+    for p in picks:
+        assert led.record_position(p)
+    return led
+
+
+def _manual(conn, *, origin: str = LIVE, now: datetime = NOW, hours: float = 3.0, **kw):
+    form = {"sport": "NBA", "bet_type": "straight", "pick": "Celtics -3.5", "book": "FanDuel",
+            "odds": "-110", "units": "1.5", "starts_at": db.iso(now + timedelta(hours=hours)),
+            "tier": "free", "writeup": "Boston at home, rested.", "event": None}
+    form.update(kw)
+    return desk.add_manual(conn, origin, form, now)
+
+
+def _journal(led: Ledger, pick_id: str) -> float:
+    return round(sum(j["amount_units"] for j in led.journal(pick_id)), 4)
+
+
+# ==========================================================================
+# Editable units
+# ==========================================================================
+def test_units_edit_before_approval_resizes_the_queue_pick(conn) -> None:
+    led = _record(conn, _pick("PK-a00000000001"))
+    v = desk.change_units(conn, "PK-a00000000001", 1.6, NOW)
+    assert v["units"] == 1.6 and not v["signed"]
+    row = db.get_pick(conn, "PK-a00000000001")
+    assert row["kelly_units"] == 1.6 and "Units 1.00u -> 1.60u" in row["hitl_reason"]
+    assert _journal(led, "PK-a00000000001") == 0.0          # a reservation moves no cash
+    v = desk.approve(conn, "PK-a00000000001", NOW)
+    assert v["units"] == 1.6 and _journal(led, "PK-a00000000001") == -1.6
+
+
+def test_units_edit_after_approval_re_signs_and_flows_everywhere(conn, tmp_path) -> None:
+    led = _record(conn, _pick("PK-a00000000002"))
+    desk.approve(conn, "PK-a00000000002", NOW)
+    old_hash = db.get_pick(conn, "PK-a00000000002")["signoff_hash"]
+    v = desk.change_units(conn, "PK-a00000000002", 0.5, NOW)
+    row = db.get_pick(conn, "PK-a00000000002")
+    assert v["signed"] and v["units"] == 0.5
+    assert row["signoff_hash"] != old_hash and row["signoff_hash"] == signoff_hash(row)
+    assert captain_hz_approval_gate(row)                    # still a valid sign-off
+    assert _journal(led, "PK-a00000000002") == -0.5         # committed 1.0, released 0.5
+    assert "(0.50u)" in desk.discord_drop(conn, LIVE, NOW, "FREE")
+    assert desk.tracker(conn, LIVE, NOW)["summary"]["open_units"] == 0.5
+    doc = pe.build_public_export(conn, NOW)
+    assert [p["units"] for p in doc["free_card"]["plays"]] == [0.5]
+    Ledger(conn, LIVE).settle_position("PK-a00000000002", "LOSS", NOW + timedelta(hours=6))
+    doc = pe.build_public_export(conn, NOW + timedelta(hours=7))
+    assert doc["settled"][0]["units"] == 0.5 and doc["record"]["overall"]["net_units"] == -0.5
+
+
+def test_units_lock_at_game_time(conn) -> None:
+    _record(conn, _pick("PK-a00000000003"), _pick("PK-a00000000004"))
+    desk.approve(conn, "PK-a00000000004", NOW)
+    later = NOW + timedelta(hours=3)                        # exactly at game time
+    for pid in ("PK-a00000000003", "PK-a00000000004"):
+        with pytest.raises(desk.DeskError, match="units lock at game time") as exc:
+            desk.change_units(conn, pid, 0.5, later)
+        assert exc.value.status == 409
+        assert db.get_pick(conn, pid)["kelly_units"] == 1.0
+        assert desk.pick_view(db.get_pick(conn, pid), later)["units_locked"]
+    assert not desk.pick_view(db.get_pick(conn, "PK-a00000000003"),
+                              NOW + timedelta(hours=2, minutes=59))["units_locked"]
+
+
+def test_units_refused_when_settled_declined_or_out_of_bounds(conn) -> None:
+    led = _record(conn, _pick("PK-a00000000005"), _pick("PK-a00000000006"),
+                  _pick("PK-a00000000007"))
+    desk.approve(conn, "PK-a00000000005", NOW)
+    led.settle_position("PK-a00000000005", "WIN", NOW)
+    desk.decline(conn, "PK-a00000000006", NOW)
+    with pytest.raises(desk.DeskError, match="already settled"):
+        desk.change_units(conn, "PK-a00000000005", 0.5, NOW)
+    with pytest.raises(desk.DeskError, match="DECLINED"):
+        desk.change_units(conn, "PK-a00000000006", 0.5, NOW)
+    with pytest.raises(desk.DeskError, match="2.0u per-bet cap"):        # pipeline mandate holds
+        desk.change_units(conn, "PK-a00000000007", 2.5, NOW)
+    for bad in (0, -1, "abc", None):
+        with pytest.raises(desk.DeskError) as exc:
+            desk.change_units(conn, "PK-a00000000007", bad, NOW)
+        assert exc.value.status == 400
+    assert db.get_pick(conn, "PK-a00000000007")["kelly_units"] == 1.0
+
+
+def test_units_edit_respects_the_event_cap(conn) -> None:
+    _record(conn, _pick("PK-a00000000008", event_id="ev-same"),
+            _pick("PK-a00000000009", event_id="ev-same", selection="Over", market_type="totals",
+                  line_point=221.5))
+    with pytest.raises(desk.DeskError, match="game-line cap"):
+        desk.change_units(conn, "PK-a00000000008", 1.5, NOW)
+
+
+# ==========================================================================
+# Manual picks and parlays
+# ==========================================================================
+def test_manual_straight_is_logged_signed_off_and_on_the_card(conn) -> None:
+    v = _manual(conn)
+    row = db.get_pick(conn, v["pick_id"])
+    assert row["source"] == "manual" and row["bet_type"] == "straight"
+    assert row["market_type"] == "manual" and row["hitl_status"] == HITL_APPROVED
+    assert row["signoff_by"] == "Captain HZ" and row["signoff_at"] == db.iso(NOW)
+    assert row["tier"] == "FREE" and row["kelly_units"] == 1.5 and row["offered_american"] == -110
+    assert row["discord_writeup"] == "Boston at home, rested."
+    assert v["label"] == "Celtics -3.5" and v["market_label"] == "Straight" and v["league"] == "NBA"
+    assert v["gradable"] and v["reason"].startswith("Your own straight")
+    card = desk.discord_drop(conn, LIVE, NOW, "FREE")
+    assert "**Celtics -3.5** (1.50u)" in card and "FanDuel: -110" in card
+    assert "Boston at home, rested." in card
+    slate = desk.slate(conn, LIVE, NOW)
+    assert [s["league"] for s in slate["sports"]] == ["NBA"] and slate["signed_count"] == 1
+
+
+def test_manual_parlay_in_another_sport_shows_on_the_slate(conn) -> None:
+    v = _manual(conn, sport="NHL", bet_type="parlay", pick="Leafs ML + Oilers ML", odds="+264",
+                tier="premium", writeup="")
+    assert v["market_label"] == "Parlay" and v["tier"] == "PREMIUM" and v["writeup"] is None
+    assert "**Parlay: Leafs ML + Oilers ML**" in desk.discord_drop(conn, LIVE, NOW, "PREMIUM")
+    assert [s["league"] for s in desk.slate(conn, LIVE, NOW)["sports"]] == ["NHL"]
+
+
+@pytest.mark.parametrize("field,value,message", [
+    ("sport", "Curling", "unknown sport"),
+    ("bet_type", "teaser", "straight or parlay"),
+    ("pick", "  ", "pick / legs is required"),
+    ("book", "", "book is required"),
+    ("odds", "-50", "American odds"),
+    ("odds", "evens", "American odds"),
+    ("units", "0", "more than 0"),
+    ("units", "12", "at most 10"),
+    ("starts_at", "tomorrow", "not a date"),
+    ("starts_at", "2026-11-14T20:00:00", "needs a timezone"),
+    ("tier", "vip", "unknown tier"),
+])
+def test_manual_validation(conn, field, value, message) -> None:
+    with pytest.raises(desk.DeskError, match=message) as exc:
+        _manual(conn, **{field: value})
+    assert exc.value.status == 400
+    assert db.count_picks(conn) == 0
+
+
+def test_manual_refused_once_the_game_has_started(conn) -> None:
+    for hours in (0, -1):
+        with pytest.raises(desk.DeskError, match="already started"):
+            _manual(conn, hours=hours)
+    assert db.count_picks(conn) == 0
+
+
+def test_manual_stake_is_committed_against_the_bankroll(conn) -> None:
+    v = _manual(conn, units="2.5")
+    led = Ledger(conn, LIVE)
+    assert _journal(led, v["pick_id"]) == -2.5
+    assert led.state().exposure == 2.5
+
+
+def test_manual_plays_reach_the_public_export_with_source_and_bet_type(conn) -> None:
+    straight = _manual(conn)
+    parlay = _manual(conn, bet_type="parlay", pick="Celtics ML + Over 221.5", odds="+180",
+                     event="")
+    doc = pe.build_public_export(conn, NOW)
+    plays = {p["id"]: p for p in doc["free_card"]["plays"]}
+    assert plays[straight["pick_id"]]["source"] == "manual"
+    assert plays[parlay["pick_id"]]["bet_type"] == "parlay"
+    assert plays[parlay["pick_id"]]["market"] == "Parlay"
+    assert plays[parlay["pick_id"]]["event"] is None and plays[parlay["pick_id"]]["pick"] == \
+        "Celtics ML + Over 221.5"
+    assert doc["schema_version"] == 2
+    assert validate(doc, load_schema(pe.SCHEMA_PATH))[0] == []
+    assert not _keys(doc) & PRIVATE_FIELDS
+    # a pipeline pick in the same export says where it came from too
+    _record(conn, _pick("PK-b00000000001"))
+    desk.approve(conn, "PK-b00000000001", NOW)
+    doc = pe.build_public_export(conn, NOW)
+    pipe = next(p for p in doc["free_card"]["plays"] if p["id"] == "PK-b00000000001")
+    assert (pipe["source"], pipe["bet_type"]) == ("pipeline", "straight")
+
+
+def test_manual_premium_stays_out_of_the_export_until_graded(conn) -> None:
+    v = _manual(conn, tier="premium", bet_type="parlay", pick="A ML + B ML", odds="+250")
+    assert v["pick_id"] not in json.dumps(pe.build_public_export(conn, NOW))
+    after = NOW + timedelta(hours=4)
+    desk.grade(conn, v["pick_id"], "win", after)
+    doc = pe.build_public_export(conn, after)
+    (row,) = doc["settled"]
+    assert row["id"] == v["pick_id"] and row["tier"] == "premium" and row["result"] == "WIN"
+    assert row["clv_percent"] is None and row["closing_odds_american"] is None
+    assert row["net_units"] == 3.75                          # 1.5u at +250
+    assert doc["record"]["premium"]["clv_n"] == 0 and doc["record"]["premium"]["clv_avg"] is None
+
+
+def test_manual_pick_signed_after_start_never_exports(conn) -> None:
+    """The exporter's own filter still applies to a manual row signed at or after its start."""
+    v = _manual(conn)
+    db.update_pick(conn, v["pick_id"], signoff_at=db.iso(NOW + timedelta(hours=3)))
+    assert v["pick_id"] not in json.dumps(pe.build_public_export(conn, NOW))
+
+
+def test_settler_never_touches_manual_picks(conn) -> None:
+    v = _manual(conn, origin=MOCK, hours=1)
+    run_mock_settlement(conn)
+    after = NOW + timedelta(hours=5)                         # started, still ungraded
+    closing = update_closing_lines(conn, after, mock=True)
+    grading = grade_settled_games(conn, after, mock=True, mock_scores=[])
+    assert closing["no_snapshot"] == 0 and closing["closes_recorded"] == 0
+    assert not any(grading.values())                         # not even counted as unmatched
+    row = db.get_pick(conn, v["pick_id"])
+    assert row["result"] == "UNSETTLED" and row["closing_american"] is None
+
+
+def test_undo_and_reapprove_a_manual_pick_keeps_its_writeup(conn) -> None:
+    v = _manual(conn)
+    pid = v["pick_id"]
+    u = desk.undo(conn, pid, NOW)
+    assert u["hitl_status"] == HITL_PENDING and u["writeup"] == "Boston at home, rested."
+    a = desk.approve(conn, pid, NOW, tier="premium")        # no +EV filter for his own play
+    assert a["signed"] and a["tier"] == "PREMIUM" and a["writeup"] == "Boston at home, rested."
+    desk.change_units(conn, pid, 4, NOW)                     # manual cap is 10u, not 2u
+    assert db.get_pick(conn, pid)["kelly_units"] == 4.0
+
+
+# ==========================================================================
+# Manual grading
+# ==========================================================================
+def test_grade_only_void_before_the_game(conn) -> None:
+    v = _manual(conn)
+    pid = v["pick_id"]
+    for result in ("win", "loss", "push"):
+        with pytest.raises(desk.DeskError, match="only Void"):
+            desk.grade(conn, pid, result, NOW)
+    g = desk.grade(conn, pid, "void", NOW)
+    assert g["result"] == "CANCELLED" and g["net_units"] == 0.0
+    with pytest.raises(desk.DeskError, match="already settled"):
+        desk.grade(conn, pid, "win", NOW + timedelta(hours=4))
+
+
+@pytest.mark.parametrize("result,stored,net", [
+    ("win", "WIN", 1.3636), ("loss", "LOSS", -1.5), ("push", "PUSH", 0.0), ("VOID", "CANCELLED", 0.0)])
+def test_grade_after_start_sets_result_and_units(conn, result, stored, net) -> None:
+    v = _manual(conn)
+    after = NOW + timedelta(hours=5)
+    g = desk.grade(conn, v["pick_id"], result, after)
+    assert g["result"] == stored and g["net_units"] == pytest.approx(net, abs=1e-3)
+    assert g["settled_at"] == db.iso(after)
+    tr = desk.tracker(conn, LIVE, after)
+    assert tr["by_source"]["manual"]["picks"] == 1 and tr["by_source"]["pipeline"]["picks"] == 0
+    assert tr["by_bet_type"]["straight"]["picks"] == 1
+
+
+def test_grade_refused_for_pipeline_unsigned_and_bad_results(conn) -> None:
+    _record(conn, _pick("PK-c00000000001"))
+    desk.approve(conn, "PK-c00000000001", NOW)
+    with pytest.raises(desk.DeskError, match="pipeline pick"):
+        desk.grade(conn, "PK-c00000000001", "win", NOW + timedelta(hours=5))
+    v = _manual(conn)
+    with pytest.raises(desk.DeskError, match="win, loss, push or void") as exc:
+        desk.grade(conn, v["pick_id"], "half-win", NOW + timedelta(hours=5))
+    assert exc.value.status == 400
+    desk.undo(conn, v["pick_id"], NOW)
+    with pytest.raises(desk.DeskError, match="isn't signed off"):
+        desk.grade(conn, v["pick_id"], "win", NOW + timedelta(hours=5))
+
+
+# ==========================================================================
+# Schema migration
+# ==========================================================================
+def test_ledger_without_manual_market_is_rebuilt(tmp_path) -> None:
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    old.executescript(db._ledger_ddl().replace(", 'manual'", ""))
+    old.execute("INSERT INTO ledger_picks (pick_id, created_at, event_id, market_type, selection,"
+                " offered_american, offered_decimal, origin) VALUES ('PK-d00000000001',"
+                " '2026-11-01T00:00:00Z', 'ev', 'h2h', 'Celtics', 110, 2.1, 'LIVE')")
+    old.commit()
+    old.close()
+    conn = db.connect(path)
+    try:
+        row = db.get_pick(conn, "PK-d00000000001")
+        assert row["source"] == "pipeline" and row["bet_type"] == "straight"
+        v = _manual(conn)
+        assert db.get_pick(conn, v["pick_id"])["market_type"] == "manual"
+    finally:
+        conn.close()
+
+
+# ==========================================================================
+# HTTP
+# ==========================================================================
+@pytest.fixture
+def server(tmp_path):
+    app = web_server.DeskApp(db_path=tmp_path / "takeover.db",
+                             settings_path=tmp_path / "web_desk.json",
+                             lock_path=tmp_path / ".lock", discord_dir=tmp_path / "drops",
+                             runner=lambda a: (0, "ok"), public_dir=tmp_path / "public")
+    web_server.save_settings(app.settings_path, {"mode": "live"})
+    srv = web_server.make_server(app, "127.0.0.1", 0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield app, f"http://127.0.0.1:{srv.server_address[1]}"
+    srv.shutdown()
+    srv.server_close()
+
+
+def _post(url: str, body: dict | None = None) -> tuple[int, dict]:
+    req = urllib.request.Request(url, data=json.dumps(body or {}).encode(), method="POST",
+                                 headers={"X-Breeze-Desk": "1"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, json.load(r)
+    except urllib.error.HTTPError as e:
+        return e.code, json.load(e)
+
+
+def test_http_manual_units_and_grade(server, tmp_path) -> None:
+    app, base = server
+    start = db.iso(db.utcnow() + timedelta(hours=2))
+    form = {"sport": "NFL", "bet_type": "parlay", "pick": "Chiefs ML + Bills -2.5",
+            "book": "DraftKings", "odds": "+260", "units": 1, "starts_at": start, "tier": "free"}
+    status, out = _post(f"{base}/api/picks/manual", form)
+    assert status == 200 and out["pick"]["bet_type"] == "parlay"
+    pid = out["pick"]["pick_id"]
+    public = json.loads((tmp_path / "public" / "data.json").read_text(encoding="utf-8"))
+    assert [p["id"] for p in public["free_card"]["plays"]] == [pid]
+
+    status, out = _post(f"{base}/api/picks/{pid}/units", {"units": 0.75})
+    assert status == 200 and out["pick"]["units"] == 0.75
+    public = json.loads((tmp_path / "public" / "data.json").read_text(encoding="utf-8"))
+    assert public["free_card"]["plays"][0]["units"] == 0.75
+    assert "(0.75u)" in Path(out["drop_paths"]["FREE"]).read_text(encoding="utf-8")
+
+    status, out = _post(f"{base}/api/picks/{pid}/grade", {"result": "win"})
+    assert status == 409 and "only Void" in out["error"]
+    status, out = _post(f"{base}/api/picks/{pid}/grade", {"result": "void"})
+    assert status == 200 and out["pick"]["result"] == "CANCELLED"
+
+    status, out = _post(f"{base}/api/picks/manual", {**form, "starts_at": db.iso(db.utcnow())})
+    assert status == 400 and "already started" in out["error"]
+    status, out = _post(f"{base}/api/picks/{pid}/units", {"units": "lots"})
+    assert status == 400 and "must be a number" in out["error"]

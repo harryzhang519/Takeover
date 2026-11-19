@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS ledger_picks (
         CHECK (market_type IN ('h2h', 'spreads', 'totals', 'kalshi_binary',
                                'player_points', 'player_rebounds', 'player_assists',
                                'player_threes', 'player_pass_yds', 'player_rush_yds',
-                               'player_reception_yds', 'player_receptions')),
+                               'player_reception_yds', 'player_receptions', 'manual')),
     selection          TEXT NOT NULL,
     line_point         REAL,
     bookmaker          TEXT,
@@ -238,8 +238,15 @@ PICK_COLUMNS: tuple[str, ...] = (
     "closing_fair_prob", "clv_percent", "hitl_status", "hitl_reason", "result",
     "net_units", "origin", "settled_at", "model_prob", "analysis",
     "payout_units", "signoff_by", "signoff_at", "signoff_hash", "dispatched_at", "dispatch_ref",
-    "discord_writeup", "writeup_source", "tier", "tier_set_at",
+    "discord_writeup", "writeup_source", "tier", "tier_set_at", "source", "bet_type",
 )
+
+SOURCE_PIPELINE = "pipeline"       # found by the AI pipeline (scan -> Captain HZ sign-off)
+SOURCE_MANUAL = "manual"           # logged by Captain HZ on the desk (src/core/manual_picks.py)
+BET_STRAIGHT = "straight"
+BET_PARLAY = "parlay"
+# Pipeline-only jobs (closing lines, auto-grading, dispatch) skip manual picks with this.
+PIPELINE_SQL = "IFNULL(source, 'pipeline') = 'pipeline'"
 
 # Columns added after the first release: (table, column, DDL type). Applied by connect().
 MIGRATIONS: tuple[tuple[str, str, str], ...] = (
@@ -255,7 +262,10 @@ MIGRATIONS: tuple[tuple[str, str, str], ...] = (
     ("ledger_picks", "writeup_source", "TEXT"),       # ollama | template | edited
     ("ledger_picks", "tier_set_at", "TIMESTAMP"),     # locks at game time (src/core/tiers.py)
     ("ledger_picks", "tier", "TEXT"),                 # FREE | PREMIUM, signed-off picks only;
-)                                                     # added last: its backfill sets tier_set_at
+                                                      # its backfill sets tier_set_at
+    ("ledger_picks", "source", "TEXT NOT NULL DEFAULT 'pipeline'"),    # pipeline | manual
+    ("ledger_picks", "bet_type", "TEXT NOT NULL DEFAULT 'straight'"),  # straight | parlay
+)
 
 # Before tiers existed every signed-off pick went to the free Discord, so a
 # ledger that gains the tier column files those picks under FREE.
@@ -270,8 +280,8 @@ def _ledger_ddl() -> str:
 
 
 def _rebuild_ledger_if_stale(conn: sqlite3.Connection) -> bool:
-    """Rebuild ledger_picks when its CHECKs predate 'CANCELLED', the player-prop markets
-    or the 'DECLINED' HITL status.
+    """Rebuild ledger_picks when its CHECKs predate 'CANCELLED', the player-prop markets,
+    the 'DECLINED' HITL status or the 'manual' market (manual picks and parlays).
 
     SQLite cannot alter a CHECK constraint, so this follows the documented
     create-copy-drop-rename procedure in one transaction (foreign keys off so
@@ -280,7 +290,7 @@ def _rebuild_ledger_if_stale(conn: sqlite3.Connection) -> bool:
     row = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' "
                        "AND name = 'ledger_picks'").fetchone()
     if row is None or all(tok in row[0] for tok in ("'CANCELLED'", "'player_receptions'",
-                                                     "'DECLINED'")):
+                                                     "'DECLINED'", "'manual'")):
         return False
     old_cols = [r["name"] for r in conn.execute("PRAGMA table_info(ledger_picks)")]
     ddl = _ledger_ddl().replace("CREATE TABLE IF NOT EXISTS ledger_picks",

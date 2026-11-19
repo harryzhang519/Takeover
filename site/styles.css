@@ -254,7 +254,8 @@ p { margin: 0; }
 .tiers { display: grid; gap: 12px; margin-top: 14px; }
 .tier { padding: 12px 14px; border-radius: 3px; color: var(--ink); box-shadow: var(--lift); }
 .tier-free { background: var(--card); }
-.tier-premium { background: var(--premium); }
+.tier-premium { background: var(--card); }
+.tier-premium .tier-name { display: inline-block; padding: 4px 7px 3px; border-radius: 2px; background: var(--ink); color: var(--card); }
 .tier-name { font: 800 15px/1 var(--f-label); text-transform: uppercase; letter-spacing: .12em; color: var(--ink-2); }
 .tier-rec { margin-top: 6px; font: 700 24px/1 var(--f-num); letter-spacing: -.03em; }
 .tier-line { margin-top: 6px; font-size: 14.5px; color: var(--ink-2); }
@@ -277,7 +278,7 @@ p { margin: 0; }
   border-top: 4px solid var(--steel);
 }
 /* secondary ink on pink stock is tinted from the pink, not a neutral gray */
-.tier-premium, .premium-card { --ink-2: #6A3B32; }
+.premium-card { --ink-2: #6A3B32; }
 .ledger td { display: block; padding: 0; }
 .c-res { position: absolute; left: 8px; top: 13px; }
 .c-pick { order: 1; flex: 1 1 calc(100% - 96px); min-width: 0; }

@@ -314,6 +314,8 @@ def post_selection(pick: dict) -> str:
     from src.core.prop_model import PROP_MARKETS
     mt, sel, pt = pick.get("market_type"), pick.get("selection") or "", pick.get("line_point")
     league = pick.get("league") or ""
+    if mt == "manual":                       # Captain HZ's own play, posted as he wrote it
+        return f"Parlay: {sel}" if pick.get("bet_type") == "parlay" else sel
     if mt in PROP_MARKETS:
         label = PROP_POST_LABELS.get(PROP_MARKETS[mt].label, PROP_MARKETS[mt].label)
         return f"{sel}{'' if pt is None else f' {pt:g}'} {label}"

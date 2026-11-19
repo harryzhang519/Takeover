@@ -90,6 +90,7 @@ def _refresh_pre_tip_snapshots(conn: sqlite3.Connection, now: datetime) -> int:
     """Live only: capture fresh sharp lines for sports with picks tipping within 30 min."""
     soon = conn.execute(
         "SELECT DISTINCT sport FROM ledger_picks WHERE result = 'UNSETTLED' AND origin = ? "
+        f"AND {db.PIPELINE_SQL} "
         "AND closing_fair_prob IS NULL AND commence_time > ? AND commence_time <= ?",
         (db.ORIGIN_LIVE, db.iso(now), db.iso(now + PRE_TIP_REFRESH))).fetchall()
     n = 0
@@ -139,7 +140,8 @@ def update_closing_lines(conn: sqlite3.Connection, now: datetime | None = None,
     refreshed = 0 if mock else _refresh_pre_tip_snapshots(conn, now)
     clause, params = _origin_clause(mock)
     picks = db.fetch_picks(conn, f"result = 'UNSETTLED' AND closing_fair_prob IS NULL AND "
-                                 f"commence_time <= ? AND {clause}", (db.iso(now), *params))
+                                 f"commence_time <= ? AND {clause} AND {db.PIPELINE_SQL}",
+                           (db.iso(now), *params))
     recorded = clv = missing = 0
     for p in picks:
         close = _closing_for(conn, p)
@@ -542,8 +544,8 @@ def grade_settled_games(conn: sqlite3.Connection, now: datetime | None = None,
     from src.data.prop_stats_fetcher import player_key
     now = now or db.utcnow()
     clause, params = _origin_clause(mock)
-    picks = db.fetch_picks(conn, f"result = 'UNSETTLED' AND commence_time <= ? AND {clause}",
-                           (db.iso(now), *params))
+    picks = db.fetch_picks(conn, f"result = 'UNSETTLED' AND commence_time <= ? AND {clause} "
+                                 f"AND {db.PIPELINE_SQL}", (db.iso(now), *params))
     board: dict[tuple[str, date], list[GameScore]] = {}
     boxes: dict[str, dict[str, dict[str, Any]]] = {}
     participation_data: dict[int, Any] = {}          # season -> (snaps, schedule) or None
@@ -631,7 +633,8 @@ def run_mock_settlement(conn: sqlite3.Connection) -> dict[str, Any]:
     move toward a +EV position) so CLV is exercised; then all mock games are
     graded as final with fixed scores.
     """
-    picks = db.fetch_picks(conn, "result = 'UNSETTLED' AND origin = ?", (db.ORIGIN_MOCK,))
+    picks = db.fetch_picks(conn, f"result = 'UNSETTLED' AND origin = ? AND {db.PIPELINE_SQL}",
+                           (db.ORIGIN_MOCK,))
     if not picks:
         return {"closing": {}, "grading": {"graded": 0}}
     rows = []

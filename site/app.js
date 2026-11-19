@@ -142,7 +142,7 @@ function card(p, fresh) {
         <time datetime="${esc(p.posted_at)}"><span class="punch-time">${esc(F_TIME.format(posted))}</span>
         <span class="punch-date">${esc(F_DATE.format(posted))}</span></time></p>
       <h3 class="pick">${esc(p.pick)}</h3>
-      <p class="pick-meta">${esc(p.league)} · ${esc(p.market)} · ${esc(p.event)}</p>
+      <p class="pick-meta">${[p.league, p.market, p.event].filter(Boolean).map(esc).join(" · ")}</p>
       <dl class="grid">
         <div><dt>Odds</dt><dd><span class="big">${odds(p.odds_american)}</span><span class="small">${p.odds_decimal.toFixed(2)}</span></dd></div>
         <div><dt>Book</dt><dd><span class="big book">${esc(p.book || "—")}</span></dd></div>
@@ -291,7 +291,7 @@ async function load() {
     const res = await fetch(dataUrl(), { cache: "no-store" });
     if (!res.ok) throw new Error(`${res.status}`);
     const doc = await res.json();
-    if (doc.schema_version !== 1) throw new Error("unknown schema");
+    if (![1, 2].includes(doc.schema_version)) throw new Error("unknown schema");
     state.doc = doc;
     renderAll(doc);
   } catch {

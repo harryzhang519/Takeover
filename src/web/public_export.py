@@ -1,6 +1,7 @@
 """The public export: ``public_export/data.json``, the only Breeze Bets data meant for the public.
 
-What gets in (LIVE ledger only, never MOCK or seeded data):
+What gets in (LIVE ledger only, never MOCK or seeded data), pipeline picks and
+Captain HZ's own manual plays and parlays alike (``source``, ``bet_type``):
 
     free_card  today's signed-off FREE plays, the same picks as the free Discord card
     record     settled stats (picks, units, W-L-V, ROI, CLV) overall, free and premium
@@ -41,7 +42,7 @@ from src.core.tiers import TIER_FREE, TIER_PREMIUM, effective_tier
 from src.web import desk
 from templates.discord_templates import HONEST_TAGLINE
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2              # 2: source, bet_type; event may be null
 PUBLIC_DIR = db.ROOT / "public_export"
 EXPORT_NAME = "data.json"
 SCHEMA_PATH = db.ROOT / "schemas" / "public_export_schema.json"
@@ -83,9 +84,12 @@ def _base(p: dict[str, Any]) -> dict[str, Any]:
         "tier": (effective_tier(p) or TIER_FREE).lower(),
         "league": desk.league_of(p),
         "kind": "prop" if prop else "game",
-        "market": desk.pick_view(p)["market_label"],
+        "market": desk.market_label(p),
         "pick": desk.pick_label(p),
-        "event": p.get("event_name") or p.get("event_id"),
+        "event": (p.get("event_name") or None) if p.get("source") == db.SOURCE_MANUAL
+                 else p.get("event_name") or p.get("event_id"),
+        "source": p.get("source") or db.SOURCE_PIPELINE,
+        "bet_type": p.get("bet_type") or db.BET_STRAIGHT,
         "book": p.get("bookmaker"),
         "odds_american": int(p["offered_american"]),
         "odds_decimal": round(float(p["offered_decimal"]), 3),

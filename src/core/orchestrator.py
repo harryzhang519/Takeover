@@ -141,7 +141,9 @@ def sign_off(conn: sqlite3.Connection, pick_id: str, operator: str = OPERATOR,
     if db.game_started(p, now):
         raise ValueError(f"{pick_id} started at {p['commence_time']}; a pick can't be signed "
                          f"off once its game has started")
-    reasons = quantitative_filter_reasons(p)
+    # Captain HZ's own plays skip the +EV filters (no model price); the stake mandate holds.
+    reasons = (mandate_violations(p) if p.get("source") == db.SOURCE_MANUAL
+               else quantitative_filter_reasons(p))
     if reasons:
         raise ValueError(f"{pick_id} is not a qualified bet: {'; '.join(reasons)}")
     ts = db.iso(now)
@@ -272,7 +274,8 @@ def run_trading_floor_cycle(
 
     # Every signed, undispatched pick of this origin -- including CLI sign-offs.
     for p in db.fetch_picks(conn, "origin = ? AND result = 'UNSETTLED' AND signoff_at IS NOT "
-                                  "NULL AND dispatched_at IS NULL", (origin,)):
+                                  f"NULL AND dispatched_at IS NULL AND {db.PIPELINE_SQL}",
+                            (origin,)):
         if not captain_hz_approval_gate(p):
             report.blocked.append((p["pick_id"], "sign-off no longer matches pick terms"))
             continue

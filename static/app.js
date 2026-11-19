@@ -3,12 +3,13 @@
 
 const $ = (id) => document.getElementById(id);
 const state = { status: null, slate: null, tracker: null, busy: false, focus: 0, polling: null,
-  lastAction: null, editing: null, draft: "", cards: [] };
+  lastAction: null, editing: null, draft: "", cards: [], open: new Set() };
 const SOURCE_LABEL = { ollama: "Written by Ollama", template: "Desk template", edited: "Edited by you" };
 const TIER = {
   FREE: { name: "Free play", card: "free card", cls: "tier-free", other: "PREMIUM" },
   PREMIUM: { name: "Premium", card: "premium card", cls: "tier-premium", other: "FREE" },
 };
+const RESULTS = [["win", "Win"], ["loss", "Loss"], ["push", "Push"], ["void", "Void"]];
 const tierChip = (t) => (TIER[t] ? `<span class="tier ${TIER[t].cls}">${TIER[t].name}</span>` : "");
 
 // ------------------------------------------------------------------ helpers
@@ -20,6 +21,7 @@ const units = (u) => `${Number(u || 0).toFixed(2)}u`;
 const signed = (n, d = 2, suffix = "") => (n == null ? "--"
   : `${n > 0 ? "+" : n < 0 ? "-" : ""}${Math.abs(n).toFixed(d)}${suffix}`);
 const tone = (n) => (n == null || n === 0 ? "" : n > 0 ? "pos" : "neg");
+const edge = (v) => (v.ev_percent == null ? null : Number(v.ev_percent));
 
 function tip(iso) {
   if (!iso) return "Time TBD";
@@ -111,51 +113,93 @@ function renderTicker() {
   ["act-scan", "act-settle"].forEach((id) => { $(id).disabled = running || state.busy; });
 }
 
-// ------------------------------------------------------------------ slate
-function ticket(v) {
-  const prop = v.kind === "prop";
-  const injury = /injur|questionable|doubtful|gtd/i.test(v.hitl_reason);
-  const stats = [
-    ["Odds", `${odds(v.offered_american)} ${esc(v.bookmaker || "")}`],
-    [prop ? "Model" : "Fair", pct(prop ? v.model_prob : v.fair_prob)],
-    ["Edge", `+${Number(v.ev_percent || 0).toFixed(2)}% EV`],
-  ];
-  if (prop && v.projection != null) {
-    stats.push(["Projection", `${Number(v.projection).toFixed(1)} (${signed(v.delta, 1)})`]);
+// ------------------------------------------------------------------ slate rows
+function unitsCell(v) {
+  if (v.units_locked) return `<span class="r-units-fixed">${units(v.units)}</span>`;
+  return `<label class="sr-only" for="u-${esc(v.pick_id)}">Units for ${esc(v.label)}</label>
+    <input class="r-units" id="u-${esc(v.pick_id)}" type="number" inputmode="decimal" min="0.05"
+      max="${v.source === "manual" ? state.slate?.manual?.max_units || 10 : 2}" step="0.05"
+      value="${Number(v.units).toFixed(2)}" data-units="${Number(v.units).toFixed(2)}">`;
+}
+
+function actCell(v) {
+  if (v.signed) {
+    return `<span class="r-signed">Signed</span>${tierChip(v.tier)}`;
   }
-  const why = v.hitl_reason
-    ? `<p class="t-why">${injury ? '<span class="flag">[Injury] </span>' : ""}${esc(v.hitl_reason)}</p>` : "";
+  if (v.started) {
+    return `<span class="closed">Sign-off closed</span>
+      <button type="button" class="btn btn-mini btn-decline" data-act="decline">Decline</button>`;
+  }
+  return `<button type="button" class="btn btn-mini btn-approve" data-act="approve" data-tier="FREE"
+      aria-label="Approve ${esc(v.label)} as a free play">Approve free</button>
+    <button type="button" class="btn btn-mini btn-premium" data-act="approve" data-tier="PREMIUM"
+      aria-label="Approve ${esc(v.label)} for premium">Premium</button>
+    <button type="button" class="btn btn-mini btn-decline" data-act="decline"
+      aria-label="Decline ${esc(v.label)}">Decline</button>`;
+}
+
+function details(v) {
+  const prop = v.kind === "prop";
+  const rows = [["Game", `${esc(v.event || "")} · ${esc(tip(v.commence_time))}`],
+    ["Market", `${esc(v.league)} ${esc(v.market_label)}${v.source === "manual" ? " · your own play" : ""}`],
+    ["Price", `${odds(v.offered_american)} (${Number(v.offered_decimal || 0).toFixed(2)}) at ${esc(v.bookmaker || "n/a")}`]];
+  if (v.source !== "manual") {
+    rows.push([prop ? "Model" : "Fair", pct(prop ? v.model_prob : v.fair_prob)]);
+    if (!prop && v.model_prob != null) rows.push(["Model", pct(v.model_prob)]);
+    if (v.kalshi_mid_prob != null) rows.push(["Kalshi mid", pct(v.kalshi_mid_prob)]);
+    if (v.benchmark) rows.push(["Sharp anchor", esc(v.benchmark)]);
+    rows.push(["EV", `${signed(edge(v), 2, "%")}`]);
+    if (prop && v.projection != null) {
+      rows.push(["Projection", `${Number(v.projection).toFixed(1)} (${signed(v.delta, 1)}${v.z != null ? `, z ${Number(v.z).toFixed(2)}` : ""})`]);
+    }
+  }
+  rows.push(["Pick ID", `<code>${esc(v.pick_id)}</code>`]);
+  const list = (title, items) => (items && items.length
+    ? `<div class="d-block"><h4>${title}</h4><ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
+  const rest = v.rest ? Object.entries(v.rest).map(([k, s]) => `${k}: ${s}`) : [];
   const move = v.tier && !v.tier_locked && TIER[v.tier]
-    ? `<button type="button" class="btn btn-undo" data-act="tier" data-tier="${TIER[v.tier].other}">Move to ${TIER[TIER[v.tier].other].card}</button>`
-    : "";
-  const act = v.signed
-    ? `<div class="signed-row"><span class="stamp">Signed &middot; Captain HZ</span>${tierChip(v.tier)}
-         ${move}
-         ${v.undoable ? '<button type="button" class="btn btn-undo" data-act="undo">Undo</button>' : ""}</div>
-       ${v.post ? postBlock(v) : ""}`
-    : v.started
-    ? `<div class="t-act"><span class="closed">Game started, sign-off closed</span>
-         <button type="button" class="btn btn-decline" data-act="decline">Decline</button></div>`
-    : `<div class="t-act">
-         <button type="button" class="btn btn-approve" data-act="approve" data-tier="FREE">Approve free ${units(v.units)}</button>
-         <button type="button" class="btn btn-premium" data-act="approve" data-tier="PREMIUM">Approve premium</button>
-         <button type="button" class="btn btn-decline" data-act="decline">Decline</button>
-       </div>`;
-  return `<article class="ticket${v.signed ? " signed" : ""}" tabindex="0" data-id="${esc(v.pick_id)}"
-            aria-label="${esc(v.label)}, ${v.signed ? `signed off, ${TIER[v.tier]?.card || ""}` : v.started ? "started, sign-off closed" : "awaiting sign-off"}">
-    <div class="stub">
-      <span class="stub-units">${units(v.units)}</span>
-      <span class="stub-id">${esc(v.pick_id)}</span>
+    ? `<button type="button" class="btn btn-mini btn-undo" data-act="tier" data-tier="${TIER[v.tier].other}">Move to ${TIER[TIER[v.tier].other].card}</button>` : "";
+  const undo = v.undoable ? '<button type="button" class="btn btn-mini btn-undo" data-act="undo">Undo sign-off</button>' : "";
+  return `<div class="r-detail" id="d-${esc(v.pick_id)}">
+    <dl class="d-stats">${rows.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join("")}</dl>
+    ${list("Desk checks", v.checks)}
+    ${v.thesis ? `<div class="d-block"><h4>Value thesis</h4><p>${esc(v.thesis)}</p></div>` : ""}
+    ${list("Injuries", v.injuries)}${list("Rest", rest)}
+    ${v.signed ? `<div class="d-actions">${tierChip(v.tier)}${move}${undo}
+      ${v.tier_locked ? '<span class="closed">Game started: card, units and sign-off locked</span>' : ""}</div>` : ""}
+    ${v.gradable ? gradeButtons(v) : ""}
+    ${v.post ? postBlock(v) : ""}
+  </div>`;
+}
+
+function gradeButtons(v) {
+  return `<div class="grade" role="group" aria-label="Grade ${esc(v.label)}">
+    <span class="grade-h">Grade</span>
+    ${RESULTS.map(([key, name]) => `<button type="button" class="btn btn-mini g-${key}" data-grade="${key}"
+        data-id="${esc(v.pick_id)}" ${key !== "void" && !v.started ? 'disabled title="Only Void before the game starts"' : ""}>${name}</button>`).join("")}
+  </div>`;
+}
+
+function row(v) {
+  const open = state.open.has(v.pick_id);
+  const e = edge(v);
+  const status = v.signed ? `signed off, ${TIER[v.tier]?.card || ""}` : v.started ? "started, sign-off closed" : "awaiting sign-off";
+  return `<li class="row${v.signed ? " signed" : ""}${open ? " open" : ""}${v.source === "manual" ? " own-play" : ""}"
+      tabindex="0" data-id="${esc(v.pick_id)}" title="${esc(v.pick_id)}" aria-expanded="${open}"
+      aria-label="${esc(v.label)}, ${status}">
+    <div class="r-main">
+      <div class="r-pick">
+        <span class="r-tag">${esc(v.league)} ${esc(v.market_label)}</span>
+        <span class="r-label">${esc(v.label)}</span>
+        <span class="r-why">${esc(v.reason)}</span>
+      </div>
+      <div class="r-price"><span class="r-odds">${odds(v.offered_american)}</span><span class="r-book">${esc(v.bookmaker || "")}</span></div>
+      <div class="r-edge ${e == null ? "" : tone(e)}">${e == null ? "&mdash;" : signed(e, 1, "%")}</div>
+      <div class="r-size">${unitsCell(v)}</div>
+      <div class="r-act">${actCell(v)}</div>
     </div>
-    <div class="tbody">
-      <div class="t-top"><span>${esc(v.market_label)}</span><span>${esc(tip(v.commence_time))}</span></div>
-      <p class="t-label">${esc(v.label)}</p>
-      <div class="t-event">${esc(v.event)}</div>
-      <dl class="t-stats">${stats.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join("")}</dl>
-      ${why}
-      ${act}
-    </div>
-  </article>`;
+    ${open ? details(v) : ""}
+  </li>`;
 }
 
 function postBlock(v) {
@@ -166,11 +210,12 @@ function postBlock(v) {
        <label class="sr-only" for="edit-${esc(v.pick_id)}">Write-up for ${esc(v.label)}</label>
        <textarea class="post-edit" id="edit-${esc(v.pick_id)}" rows="5" maxlength="2000">${esc(state.draft)}</textarea>`
     : `<pre class="post-text">${esc(v.post)}</pre>`;
+  const regen = v.source === "manual" ? "" : '<button type="button" class="btn btn-mini" data-post="regen">Regenerate</button>';
   const buttons = editing
     ? `<button type="button" class="btn btn-mini btn-save" data-post="save">Save</button>
        <button type="button" class="btn btn-mini" data-post="cancel">Cancel</button>`
-    : `<button type="button" class="btn btn-mini" data-post="edit">Edit</button>
-       <button type="button" class="btn btn-mini" data-post="regen">Regenerate</button>
+    : `<button type="button" class="btn btn-mini" data-post="edit">${v.writeup ? "Edit" : "Write"}</button>
+       ${regen}
        <button type="button" class="btn btn-mini btn-copy" data-post="copy">Copy post</button>`;
   return `<div class="post">
     <div class="post-head"><span>Discord post</span><span class="post-src">${SOURCE_LABEL[v.writeup_source] || ""}</span></div>
@@ -179,13 +224,15 @@ function postBlock(v) {
   </div>`;
 }
 
-function findPick(id) {
-  for (const sp of state.slate?.sports || []) {
-    const hit = [...sp.games, ...sp.props].find((v) => v.pick_id === id);
-    if (hit) return hit;
-  }
-  return null;
+function allSlate() {
+  return (state.slate?.sports || []).flatMap((sp) => [...sp.games, ...sp.props]);
 }
+const findPick = (id) => allSlate().find((v) => v.pick_id === id)
+  || (state.tracker?.open || []).find((v) => v.pick_id === id) || null;
+
+// Highest edge first; picks without a model edge (manual plays) after them, then by start time.
+const byEdge = (a, b) => ((edge(b) ?? -Infinity) - (edge(a) ?? -Infinity))
+  || String(a.commence_time).localeCompare(String(b.commence_time));
 
 async function postAction(pickId, what, btn) {
   const v = findPick(pickId);
@@ -216,11 +263,6 @@ async function postAction(pickId, what, btn) {
   }
 }
 
-function pillar(title, picks, solo) {
-  return `<div class="pillar${solo ? " solo" : ""}"><h3>${title} <span class="num">(${picks.length})</span></h3>
-    ${picks.map(ticket).join("")}</div>`;
-}
-
 function renderDeclined(list) {
   const box = $("declined");
   box.hidden = !list.length;
@@ -246,30 +288,39 @@ function renderSlate() {
   if (!sl.sports.length) {
     box.innerHTML = `<div class="empty"><h2>No actionable picks today</h2>
       <p>Nothing on the ${sl.origin === "MOCK" ? "mock" : "live"} slate cleared the model gate yet.
-      Run the 9:00 scan now, or let the desk run it at 9:00 AM.</p></div>`;
+      Run the 9:00 scan now, let the desk run it at 9:00 AM, or add a manual pick.</p></div>`;
     return;
   }
+  const head = `<div class="r-head" aria-hidden="true"><span>Pick</span><span>Price</span><span>Edge</span><span>Units</span><span></span></div>`;
   box.innerHTML = sl.sports.map((sp) => {
-    // Show each pillar only when it has picks; one pillar spans the full width.
-    const cols = [];
-    if (sp.games.length) cols.push(["Game lines", sp.games]);
-    if (sp.props.length) cols.push(["Player props", sp.props]);
-    return `<section class="sport" aria-label="${sp.league}">
-      <div class="sport-head"><span class="sport-name">${sp.league}</span>
+    const picks = [...sp.games, ...sp.props];
+    const queue = picks.filter((v) => !v.signed).sort(byEdge);
+    const done = picks.filter((v) => v.signed).sort(byEdge);
+    return `<section class="sport" aria-label="${esc(sp.league)}">
+      <div class="sport-head"><span class="sport-name">${esc(sp.league)}</span>
         <span class="sport-meta">${sp.queue} to sign, ${sp.signed} signed (${units(sp.signed_units)})</span></div>
-      <div class="pillars">${cols.map(([t, p]) => pillar(t, p, cols.length === 1)).join("")}</div>
+      ${head}
+      ${queue.length ? `<ol class="rows">${queue.map(row).join("")}</ol>` : ""}
+      ${done.length ? `<p class="rows-sub">Signed off</p><ol class="rows">${done.map(row).join("")}</ol>` : ""}
     </section>`;
   }).join("");
-  focusTicket(Math.min(state.focus, tickets().length - 1), false);
+  focusRow(Math.min(state.focus, rows().length - 1), false);
 }
 
-const tickets = () => Array.from(document.querySelectorAll(".ticket"));
-function focusTicket(i, move = true) {
-  const all = tickets();
+const rows = () => Array.from(document.querySelectorAll("#sports .row"));
+function focusRow(i, move = true) {
+  const all = rows();
   if (!all.length) return;
   state.focus = Math.max(0, Math.min(i, all.length - 1));
   all.forEach((t, k) => t.classList.toggle("focus", k === state.focus));
   if (move) all[state.focus].focus();
+}
+
+function toggleRow(id) {
+  if (state.open.has(id)) state.open.delete(id); else state.open.add(id);
+  const i = rows().findIndex((r) => r.dataset.id === id);
+  renderSlate();
+  focusRow(i);
 }
 
 // ------------------------------------------------------------------ tracker
@@ -315,18 +366,23 @@ function histItem(v, badgeKey = v.result) {
          aria-label="Undo ${esc(v.label)}">Undo</button>` : "";
   const net = (v.result === "UNSETTLED" ? `<span>${units(v.units)}</span>`
     : `<span class="${tone(v.net_units)}">${signed(v.net_units, 2, "u")}</span>`) + undo;
-  return `<li>${badge(badgeKey)}
+  const own = v.source === "manual" ? ` <span class="own">${v.bet_type === "parlay" ? "Parlay" : "Manual"}</span>` : "";
+  return `<li title="${esc(v.pick_id)}">${badge(badgeKey)}
     <div><div class="h-label">${esc(v.label)}</div>
-      <div class="h-meta">${tierChip(v.tier)} ${v.league} ${odds(v.offered_american)} ${units(v.units)} ${when ? new Date(when).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}${v.clv_percent != null ? ` <span class="${tone(v.clv_percent)}">CLV ${signed(v.clv_percent, 2, "%")}</span>` : ""}</div></div>
+      <div class="h-meta">${tierChip(v.tier)}${own} ${v.league} ${odds(v.offered_american)} ${units(v.units)} ${when ? new Date(when).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}${v.clv_percent != null ? ` <span class="${tone(v.clv_percent)}">CLV ${signed(v.clv_percent, 2, "%")}</span>` : ""}</div>
+      ${v.gradable && badgeKey === "UNSETTLED" ? gradeButtons(v) : ""}</div>
     <div class="h-net">${net}</div></li>`;
 }
 
 function renderTracker() {
   const tr = state.tracker;
   if (!tr) return;
+  const leagues = Object.keys(tr.by_league);
   $("split-body").innerHTML = splitRow("All official", tr.summary, "all")
     + groupRow("Card") + splitRow("Free plays", tr.by_tier.FREE) + splitRow("Premium", tr.by_tier.PREMIUM)
-    + groupRow("Sport") + splitRow("NBA", tr.by_league.NBA) + splitRow("NFL", tr.by_league.NFL)
+    + groupRow("Source") + splitRow("AI desk", tr.by_source.pipeline) + splitRow("Manual", tr.by_source.manual)
+    + groupRow("Bet type") + splitRow("Straight", tr.by_bet_type.straight) + splitRow("Parlay", tr.by_bet_type.parlay)
+    + groupRow("Sport") + leagues.map((lg) => splitRow(esc(lg), tr.by_league[lg])).join("")
     + groupRow("Market") + splitRow("Game lines", tr.by_kind.game) + splitRow("Player props", tr.by_kind.prop);
   renderCurve(tr.curve);
   $("open-list").innerHTML = tr.open.length ? tr.open.map((v) => histItem(v)).join("")
@@ -408,6 +464,35 @@ async function act(pickId, action, tier) {
   }
 }
 
+async function saveUnits(input) {
+  const id = input.closest(".row").dataset.id;
+  const before = input.dataset.units;
+  const value = Number(input.value);
+  if (!input.value || Number(before) === value) { input.value = before; return; }
+  try {
+    const { pick } = await api(`/api/picks/${encodeURIComponent(id)}/units`,
+      { method: "POST", body: { units: value } });
+    toast(`${pick.label} is now ${units(pick.units)}${pick.signed ? ", re-signed on the new stake" : ""}.`);
+    await refreshAll();
+  } catch (e) {
+    input.value = before;
+    toast(`Units not changed: ${e.message}`, true);
+  }
+}
+
+async function gradePick(id, result) {
+  const v = findPick(id);
+  if (state.busy || !v) return;
+  if (!confirm(`Grade ${v.label} as ${result.toUpperCase()}? A graded pick is part of the record.`)) return;
+  state.busy = true;
+  try {
+    const { pick } = await api(`/api/picks/${encodeURIComponent(id)}/grade`, { method: "POST", body: { result } });
+    toast(`${pick.label} graded ${result.toUpperCase()}: ${signed(pick.net_units, 2, "u")}.`);
+    state.open.delete(id);
+    await refreshAll();
+  } catch (e) { toast(`Not graded: ${e.message}`, true); } finally { state.busy = false; }
+}
+
 function undoLast() {
   const last = state.lastAction;
   if (!last) { toast("Nothing to undo yet."); return; }
@@ -439,34 +524,93 @@ async function copyText(text) {
   }
 }
 
+// ------------------------------------------------------------------ manual pick form
+function openManual() {
+  const dlg = $("manual");
+  const m = state.slate?.manual || { sports: ["NBA", "NFL"], max_units: 10 };
+  const sel = $("m-sport");
+  if (!sel.options.length) sel.innerHTML = m.sports.map((s) => `<option>${esc(s)}</option>`).join("");
+  $("m-units").max = m.max_units;
+  $("m-error").hidden = true;
+  syncBetType();
+  dlg.showModal();
+  sel.focus();
+}
+
+function syncBetType() {
+  const parlay = $("manual").querySelector("input[name=bet_type]:checked")?.value === "parlay";
+  $("m-pick-l").textContent = parlay ? "Legs" : "Pick";
+  $("m-pick").placeholder = parlay ? "Celtics ML + Knicks -3.5 + Over 221.5" : "Celtics -3.5";
+  $("m-start-l").textContent = parlay ? "Earliest leg starts" : "Game starts";
+}
+
+async function submitManual(e) {
+  e.preventDefault();
+  const f = $("manual-form");
+  const data = Object.fromEntries(new FormData(f).entries());
+  const err = $("m-error");
+  const start = data.starts_at ? new Date(data.starts_at) : null;
+  if (!start || Number.isNaN(start.valueOf())) {
+    err.textContent = "Pick the game's start time."; err.hidden = false; return;
+  }
+  data.starts_at = start.toISOString();
+  const btn = $("m-submit");
+  btn.disabled = true;
+  try {
+    const { pick } = await api("/api/picks/manual", { method: "POST", body: data });
+    $("manual").close();
+    f.reset();
+    toast(`Logged and signed off ${pick.label}, ${units(pick.units)}, ${TIER[pick.tier].card}.`);
+    await refreshAll();
+  } catch (ex) {
+    err.textContent = ex.message; err.hidden = false;
+  } finally { btn.disabled = false; }
+}
+
 function wire() {
-  $("sports").addEventListener("click", (e) => {
+  const sports = $("sports");
+  sports.addEventListener("click", (e) => {
+    const g = e.target.closest("button[data-grade]");
+    if (g) { gradePick(g.dataset.id, g.dataset.grade); return; }
     const pb = e.target.closest("button[data-post]");
-    if (pb) { postAction(pb.closest(".ticket").dataset.id, pb.dataset.post, pb); return; }
+    if (pb) { postAction(pb.closest(".row").dataset.id, pb.dataset.post, pb); return; }
     const btn = e.target.closest("button[data-act]");
-    if (!btn) return;
-    const card = btn.closest(".ticket");
-    state.focus = tickets().indexOf(card);
-    act(card.dataset.id, btn.dataset.act, btn.dataset.tier);
+    const r = e.target.closest(".row");
+    if (!r) return;
+    state.focus = rows().indexOf(r);
+    if (btn) { act(r.dataset.id, btn.dataset.act, btn.dataset.tier); return; }
+    // a click on the row itself (not a control or the open details) expands it
+    if (e.target.closest("input, textarea, a, button, .r-detail")) return;
+    toggleRow(r.dataset.id);
   });
-  $("sports").addEventListener("input", (e) => {
+  sports.addEventListener("change", (e) => {
+    if (e.target.classList.contains("r-units")) saveUnits(e.target);
+  });
+  sports.addEventListener("input", (e) => {
     if (e.target.classList.contains("post-edit")) state.draft = e.target.value;
   });
-  $("sports").addEventListener("keydown", (e) => {
+  sports.addEventListener("keydown", (e) => {
+    if (e.target.classList.contains("r-units")) {
+      if (e.key === "Enter") { e.preventDefault(); e.target.blur(); }
+      if (e.key === "Escape") { e.target.value = e.target.dataset.units; e.target.closest(".row").focus(); }
+      return;
+    }
     if (!e.target.classList.contains("post-edit")) return;
-    const card = e.target.closest(".ticket");
-    if (e.key === "Escape") { e.preventDefault(); postAction(card.dataset.id, "cancel"); }
+    const r = e.target.closest(".row");
+    if (e.key === "Escape") { e.preventDefault(); postAction(r.dataset.id, "cancel"); }
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      postAction(card.dataset.id, "save", card.querySelector("[data-post=save]"));
+      postAction(r.dataset.id, "save", r.querySelector("[data-post=save]"));
     }
   });
-  $("sports").addEventListener("focusin", (e) => {
-    const card = e.target.closest(".ticket");
-    if (card) focusTicket(tickets().indexOf(card), false);
+  sports.addEventListener("focusin", (e) => {
+    const r = e.target.closest(".row");
+    if (r) focusRow(rows().indexOf(r), false);
   });
   for (const id of ["open-list", "declined-list"]) {
     $(id).addEventListener("click", (e) => {
+      const g = e.target.closest("button[data-grade]");
+      if (g) { gradePick(g.dataset.id, g.dataset.grade); return; }
       const btn = e.target.closest("button[data-act='undo']");
       if (btn) act(btn.dataset.id, "undo");
     });
@@ -474,6 +618,10 @@ function wire() {
   $("toast-undo").addEventListener("click", undoLast);
   $("act-scan").addEventListener("click", () => startJob("scan"));
   $("act-settle").addEventListener("click", () => startJob("settle"));
+  $("act-manual").addEventListener("click", openManual);
+  $("manual-form").addEventListener("submit", submitManual);
+  $("manual-form").addEventListener("change", (e) => { if (e.target.name === "bet_type") syncBetType(); });
+  $("m-close").addEventListener("click", () => $("manual").close());
   $("act-approve-all").addEventListener("click", async () => {
     if (state.busy) return;
     state.busy = true;
@@ -499,21 +647,28 @@ function wire() {
   }));
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if ($("manual").open) return;
     const k = e.key.toLowerCase();
     if (k === "z") { e.preventDefault(); undoLast(); return; }
-    const all = tickets();
+    if (k === "m") { e.preventDefault(); openManual(); return; }
+    const all = rows();
     if (!all.length) return;
-    if (k === "j" || k === "arrowdown") { e.preventDefault(); focusTicket(state.focus + 1); }
-    else if (k === "k" || k === "arrowup") { e.preventDefault(); focusTicket(state.focus - 1); }
-    else if (k === "a" || k === "p" || k === "d") {
-      const card = all[state.focus];
-      if (!card || card.classList.contains("signed")) return;
-      if (k === "d") { act(card.dataset.id, "decline"); return; }
-      if (findPick(card.dataset.id)?.started) { toast("That game has started. Sign-off is closed.", true); return; }
-      act(card.dataset.id, "approve", k === "p" ? "PREMIUM" : "FREE");
+    const r = all[state.focus];
+    if (k === "j" || k === "arrowdown") { e.preventDefault(); focusRow(state.focus + 1); }
+    else if (k === "k" || k === "arrowup") { e.preventDefault(); focusRow(state.focus - 1); }
+    else if ((k === "enter" || k === " ") && e.target.classList.contains("row")) {
+      e.preventDefault(); toggleRow(r.dataset.id);
+    } else if (k === "u") {
+      const input = r?.querySelector(".r-units");
+      if (input) { e.preventDefault(); input.focus(); input.select(); }
+      else if (r) toast("Units are locked: the game has started or the pick is closed.", true);
+    } else if (k === "a" || k === "p" || k === "d") {
+      if (!r || r.classList.contains("signed")) return;
+      if (k === "d") { act(r.dataset.id, "decline"); return; }
+      if (findPick(r.dataset.id)?.started) { toast("That game has started. Sign-off is closed.", true); return; }
+      act(r.dataset.id, "approve", k === "p" ? "PREMIUM" : "FREE");
     } else if (k === "t") {
-      const card = all[state.focus];
-      const v = card && findPick(card.dataset.id);
+      const v = r && findPick(r.dataset.id);
       if (!v?.tier) return;
       if (v.tier_locked) { toast(`${v.label} has started; its card is locked.`, true); return; }
       act(v.pick_id, "tier", TIER[v.tier].other);

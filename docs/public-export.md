@@ -6,7 +6,7 @@
 
 | In the file | Never in the file |
 |---|---|
-| Today's signed-off **free plays** (the same picks as the free Discord card) | Pending picks waiting for sign-off |
+| Today's signed-off **free plays** (the same picks as the free Discord card), AI desk picks and Captain HZ's own manual plays and parlays alike | Pending picks waiting for sign-off |
 | Every **settled** signed-off pick, free and premium, newest first | Declined, rejected or rule-violation picks |
 | Settled **stats**: overall, free and premium | **Open (unsettled) premium plays** |
 | The brand line: *Built and run by an AI agent team. Every pick signed off by Captain HZ.* | Mock or seeded data: the file reads the LIVE ledger only |
@@ -20,7 +20,8 @@ A pick is public only if Captain HZ signed it off **strictly before its game sta
 
 - **Sign-off closes at game time.** Desk, CLI and **Approve all qualified** all refuse to sign off a pick at or after its start time.
 - **A sign-off can't be undone once the game starts.** A play posted before tip-off stays in the record however the game goes. A declined pick can still be returned to the queue, but it can't be signed off after start.
-- **The free/premium card locks at game time** (from Step 1).
+- **The free/premium card and the units lock at game time.**
+- **A manual pick can't be logged once its game has started** (a parlay's earliest leg); logging it is the sign-off.
 
 The exporter applies the same rule again as a hard filter. Any older row signed off after its start is left out of the free card, the settled list and every stat.
 
@@ -37,7 +38,7 @@ A document that fails validation is never written, and the last good file stays 
 
 The file is rewritten after every change to the LIVE ledger:
 
-- **On the desk:** approve, card switch, decline, undo and approve-all, plus the **Settle final scores** and 9:00 AM jobs.
+- **On the desk:** approve, card switch, units edit, manual pick, grade, decline, undo and approve-all, plus the **Settle final scores** and 9:00 AM jobs.
 - **From the CLI:** `run_pipeline.py --approve / --set-tier / --decline / --undo / --settle`.
 - **On demand:** `run_pipeline.py --export-public`.
 
@@ -51,13 +52,15 @@ The export only happens against the real ledger (`data/takeover.db`). A desk or 
 
 `public_export/` is git-ignored. Publishing it is the deploy step's job, not a commit. The public site that reads it is described in [public-site.md](public-site.md).
 
-## Schema, version 1
+## Schema, version 2
+
+Version 2 added `source` and `bet_type` to every pick and lets `event` be null (a manual play logged without a game). The public site reads version 1 and 2.
 
 Times are UTC ISO-8601 with `Z`. Units are rounded to 2 decimals.
 
 ```jsonc
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "generated_at": "2026-11-19T19:08:15Z",
   "brand": {
     "name": "Breeze Bets",
@@ -87,9 +90,11 @@ Times are UTC ISO-8601 with `Z`. Units are rounded to 2 decimals.
 | `tier` | `"free"` | Always `free` here |
 | `league` | `"NBA"` | |
 | `kind` | `"game"` | `game` or `prop` |
-| `market` | `"Moneyline"` | Moneyline, Spread, Total, Moneyline (Kalshi), or a prop label |
-| `pick` | `"Minnesota Timberwolves ML"` | Bet-slip wording |
-| `event` | `"New York Knicks @ Minnesota Timberwolves"` | |
+| `market` | `"Moneyline"` | Moneyline, Spread, Total, Moneyline (Kalshi), a prop label, or Straight / Parlay for a manual play |
+| `pick` | `"Minnesota Timberwolves ML"` | Bet-slip wording; a manual play's pick or legs as Captain HZ wrote them |
+| `event` | `"New York Knicks @ Minnesota Timberwolves"` | Null for a manual play logged without a game |
+| `source` | `"pipeline"` | `pipeline` (found by the AI desk) or `manual` (Captain HZ's own play) |
+| `bet_type` | `"straight"` | `straight` or `parlay` |
 | `book` | `"FanDuel"` | A sportsbook or Kalshi; may be null |
 | `odds_american` | `-102` | |
 | `odds_decimal` | `1.98` | |
@@ -104,7 +109,7 @@ Times are UTC ISO-8601 with `Z`. Units are rounded to 2 decimals.
 |---|---|---|
 | `result` | `"LOSS"` | `WIN`, `LOSS`, `PUSH` or `VOID` (game off, player DNP) |
 | `net_units` | `-2.0` | Units won or lost; 0 for a push or void |
-| `closing_odds_american` | `-102` | Sharp closing price; null when no closing line was captured |
+| `closing_odds_american` | `-102` | Sharp closing price; null when no closing line was captured, and always null for manual plays and parlays |
 | `clv_percent` | `-1.93` | Closing line value; positive means the pick beat the close |
 | `settled_at` | `"2026-11-18T15:08:44Z"` | |
 
