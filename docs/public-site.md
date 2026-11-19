@@ -40,19 +40,12 @@ From the repo root:
 .\venv\Scripts\python.exe -m http.server 8020 --bind 127.0.0.1
 ```
 
-Then open http://127.0.0.1:8020/site/. To preview a state, add `?data=` with a fixture. This works on localhost only, so nobody can swap the data on the live site:
+The site previews real ledger data only; there is no mock or randomized data. Two ways to preview:
 
-| URL suffix | State |
-|---|---|
-| `?data=/tests/fixtures/public_site/full.json` | 3 free plays and 42 settled picks: free and premium, wins, losses, pushes, voids, missing CLV, long and missing write-ups |
-| `?data=/tests/fixtures/public_site/early.json` | One free play, three results, and the early-sample note |
-| `?data=/tests/fixtures/public_site/empty.json` | No free play yet, nothing settled |
-| `?data=/tests/fixtures/public_site/sample.json` | A real export from the ledger |
-| `?data=/nope.json` | The fetch-error state: the page shows no numbers rather than stale ones |
+- **Your live data:** copy `public_export/data.json` to `site/data.json` (git-ignored) and open http://127.0.0.1:8020/site/.
+- **The committed snapshot:** open http://127.0.0.1:8020/site/?data=/tests/fixtures/public_site/ledger.json, a real export from the ledger (the 3-1 record from Nov 14–17).
 
-The fixtures except `sample.json` are synthetic test data built with the real exporter. `tests/test_public_site.py` keeps them valid against the schema.
-
-To preview your live data, copy `public_export/data.json` to `site/data.json` (git-ignored) and open http://127.0.0.1:8020/site/.
+`?data=` works on localhost only, so nobody can swap the data on the live site. `?data=/nope.json` shows the fetch-error state: the page shows no numbers rather than stale ones. `tests/test_public_site.py` checks that the snapshot is the only preview data and matches the schema.
 
 ## Deploy
 

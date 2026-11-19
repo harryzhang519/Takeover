@@ -268,7 +268,7 @@ p { margin: 0; }
 .filter button + button { border-left: 2px solid var(--cream); }
 .filter button[aria-pressed="true"] { background: var(--cream); color: var(--ink); }
 
-.ledger-wrap { margin-top: 14px; padding: 8px 8px 0; background: var(--steel-lo); border-radius: 4px; }
+.ledger-wrap { margin-top: 14px; padding: 8px 8px 0; background: var(--steel-lo); border-radius: 4px; overflow-x: auto; }
 .ledger { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
 .ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .ledger tr {
@@ -276,9 +276,8 @@ p { margin: 0; }
   margin-bottom: 8px; padding: 11px 10px 10px 70px; background: var(--card); color: var(--ink);
   border-top: 4px solid var(--steel);
 }
-.ledger tr.t-premium { background: var(--premium); }
 /* secondary ink on pink stock is tinted from the pink, not a neutral gray */
-.t-premium, .tier-premium, .premium-card { --ink-2: #6A3B32; }
+.tier-premium, .premium-card { --ink-2: #6A3B32; }
 .ledger td { display: block; padding: 0; }
 .c-res { position: absolute; left: 8px; top: 13px; }
 .c-pick { order: 1; flex: 1 1 calc(100% - 96px); min-width: 0; }
@@ -291,7 +290,7 @@ p { margin: 0; }
 .c-in, .c-game { font-size: 12.5px; color: var(--ink-2); flex: 1 0 auto; white-space: nowrap; }
 .c-in { order: 7; color: var(--violet); }
 .c-game { order: 8; text-align: right; }
-.r-pick { display: block; font: 800 16.5px/1.2 var(--f-body); overflow-wrap: anywhere; }
+.r-pick { display: block; font: 800 16.5px/1.2 var(--f-body); overflow-wrap: normal; word-break: normal; hyphens: none; }
 .r-event { display: block; font-size: 13.5px; color: var(--ink-2); }
 .stamp {
   display: inline-block; min-width: 50px; padding: 3px 5px 2px; text-align: center; border: 2px solid currentColor;
@@ -384,6 +383,11 @@ p { margin: 0; }
   .totals-second { border-top: 1.5px solid var(--card-rule); }
   .totals { padding: 20px 22px; }
 
+  .btn-more { width: auto; margin-top: 16px; }
+}
+
+/* the record as a 9-column table only once every column fits beside a readable pick */
+@media (min-width: 1240px) {
   .ledger-wrap { padding: 10px; }
   .ledger { border-spacing: 0; background: var(--card); color: var(--ink); }
   .ledger thead { position: static; width: auto; height: auto; overflow: visible; clip: auto; display: table-header-group; }
@@ -397,14 +401,13 @@ p { margin: 0; }
   }
   .ledger .num { text-align: right; font: 600 14px/1 var(--f-num); white-space: nowrap; }
   .ledger th.num { font: 700 13px/1 var(--f-label); }
-  .ledger tr.t-premium td { background: var(--premium); }
   .c-in, .c-game { white-space: nowrap; font-family: var(--f-num); font-size: 12.5px; }
   .c-in { color: var(--violet); }
   .c-game { text-align: left; }
+  .c-pick { min-width: 13em; }
   .lbl { display: none; }
   .chip { margin: 0; }
   .r-none { display: table-row !important; }
-  .btn-more { width: auto; margin-top: 16px; }
 }
 
 @media (min-width: 1080px) {

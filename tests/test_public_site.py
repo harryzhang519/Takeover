@@ -1,7 +1,7 @@
 """The static public site (site/) and its preview fixtures.
 
 The site has no build step, so these checks are structural:
-- every fixture under tests/fixtures/public_site/ matches the public schema;
+- the preview data under tests/fixtures/public_site/ is a real ledger export, never synthetic, and matches the schema;
 - the site reads only what the schema promises and keeps its settings in config.js;
 - the footer carries the confirmed legal and helpline copy.
 Run: python -m pytest tests/test_public_site.py -v
@@ -36,17 +36,11 @@ def test_fixtures_match_the_public_schema(path: Path) -> None:
     assert not _keys(doc) & PRIVATE_FIELDS
 
 
-def test_fixture_set_covers_every_state() -> None:
-    docs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in FIXTURES}
-    assert {"empty", "early", "full", "sample"} <= set(docs)
-    assert docs["empty"]["free_card"]["plays"] == [] and docs["empty"]["settled"] == []
-    full = docs["full"]
-    assert len(full["free_card"]["plays"]) >= 3 and len(full["settled"]) > 25
-    results = {p["result"] for p in full["settled"]}
-    assert results == {"WIN", "LOSS", "PUSH", "VOID"}
-    assert {p["tier"] for p in full["settled"]} == {"free", "premium"}
-    assert any(p["clv_percent"] is None for p in full["settled"])
-    assert any(p["writeup"] is None for p in full["free_card"]["plays"])
+def test_preview_data_is_only_the_real_ledger_export() -> None:
+    assert [p.name for p in FIXTURES] == ["ledger.json"]  # no synthetic or randomized preview data
+    assert not list(SITE.rglob("*.json"))                  # site/ ships no data of its own
+    doc = json.loads(FIXTURES[0].read_text(encoding="utf-8"))
+    assert doc["settled"] and doc["record"]["overall"]["picks"] == len(doc["settled"])
 
 
 def test_config_holds_every_swappable_setting() -> None:
