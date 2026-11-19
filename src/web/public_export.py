@@ -1,0 +1,182 @@
+"""The public export: ``public_export/data.json``, the only Breeze Bets data meant for the public.
+
+What gets in (LIVE ledger only, never MOCK or seeded data):
+
+    free_card  today's signed-off FREE plays, the same picks as the free Discord card
+    record     settled stats (picks, units, W-L-V, ROI, CLV) overall, free and premium
+    settled    every settled signed-off pick, free and premium, newest first
+
+What never gets in: pending picks, declined or rejected picks, open (unsettled)
+premium plays, and model internals (fair / model probabilities, EV, Kelly,
+reasons, hashes, dispatch data, write-up sources).
+
+Hard filter: a pick is public only when Captain HZ signed it off *before* its
+game started (``signoff_at < commence_time``). The desk refuses sign-offs after
+game time; this filter also keeps out any older row that predates that rule.
+
+Every pick is rebuilt field by field from a whitelist, and the whole document is
+validated against ``schemas/public_export_schema.json`` (every object closed,
+today's plays restricted to the free tier) before it is written. A document that
+fails validation is never written. Writes are atomic (temp file + rename), so a
+static host never serves half a file.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sqlite3
+import tempfile
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from src.core import database as db
+from src.core.engine import HITL_APPROVED
+from src.core.orchestrator import OPERATOR
+from src.core.prop_model import is_prop_market
+from src.core.schema_validator import load_schema, validate
+from src.core.tiers import TIER_FREE, TIER_PREMIUM, effective_tier
+from src.web import desk
+from templates.discord_templates import HONEST_TAGLINE
+
+SCHEMA_VERSION = 1
+PUBLIC_DIR = db.ROOT / "public_export"
+EXPORT_NAME = "data.json"
+SCHEMA_PATH = db.ROOT / "schemas" / "public_export_schema.json"
+BRAND = "Breeze Bets"
+STATS_KEYS = ("picks", "wins", "losses", "voids", "record", "risked_units", "net_units",
+              "roi_percent", "win_rate", "clv_n", "clv_avg", "clv_beat_rate")
+PUBLIC_RESULT = {"WIN": "WIN", "LOSS": "LOSS", "PUSH": "PUSH", "CANCELLED": "VOID"}
+_EVERYONE = re.compile(r"\s*@everyone\s*$")
+
+
+class PublicExportError(RuntimeError):
+    """The export failed its own schema check; nothing was written."""
+
+
+# ==========================================================================
+# Eligibility
+# ==========================================================================
+def is_public(p: dict[str, Any]) -> bool:
+    """LIVE, signed off by Captain HZ, and signed off strictly before its game started."""
+    if p.get("origin") != db.ORIGIN_LIVE or p.get("hitl_status") != HITL_APPROVED:
+        return False
+    if p.get("signoff_by") != OPERATOR or not p.get("signoff_at") or not p.get("commence_time"):
+        return False
+    return db.parse_ts(p["signoff_at"]) < db.parse_ts(p["commence_time"])
+
+
+def _official_live(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    rows = db.fetch_picks(conn, f"origin = ? AND {desk.OFFICIAL_SQL}", (db.ORIGIN_LIVE,))
+    return [r for r in rows if is_public(r)]
+
+
+# ==========================================================================
+# Whitelisted views
+# ==========================================================================
+def _base(p: dict[str, Any]) -> dict[str, Any]:
+    prop = is_prop_market(p.get("market_type"))
+    return {
+        "id": p["pick_id"],
+        "tier": (effective_tier(p) or TIER_FREE).lower(),
+        "league": desk.league_of(p),
+        "kind": "prop" if prop else "game",
+        "market": desk.pick_view(p)["market_label"],
+        "pick": desk.pick_label(p),
+        "event": p.get("event_name") or p.get("event_id"),
+        "book": p.get("bookmaker"),
+        "odds_american": int(p["offered_american"]),
+        "odds_decimal": round(float(p["offered_decimal"]), 3),
+        "units": round(float(p.get("kelly_units") or 0.0), 2),
+        "starts_at": db.iso(db.parse_ts(p["commence_time"])),
+        "posted_at": db.iso(db.parse_ts(p["signoff_at"])),
+    }
+
+
+def free_play(p: dict[str, Any]) -> dict[str, Any]:
+    """Today's free play: the pick and its write-up, minus the Discord @everyone."""
+    v = _base(p)
+    text = (p.get("discord_writeup") or "").strip()
+    v["writeup"] = _EVERYONE.sub("", text) or None
+    return v
+
+
+def settled_pick(p: dict[str, Any]) -> dict[str, Any]:
+    v = _base(p)
+    v.update({
+        "result": PUBLIC_RESULT[p["result"]],
+        "net_units": round(float(p.get("net_units") or 0.0), 2),
+        "closing_odds_american": (None if p.get("closing_american") is None
+                                  else int(p["closing_american"])),
+        "clv_percent": (None if p.get("clv_percent") is None
+                        else round(float(p["clv_percent"]), 2)),
+        "settled_at": db.iso(db.parse_ts(p["settled_at"])),
+    })
+    return v
+
+
+def _stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    full = desk.record_stats(rows)
+    return {k: full[k] for k in STATS_KEYS}
+
+
+# ==========================================================================
+# Build, check, write
+# ==========================================================================
+def build_public_export(conn: sqlite3.Connection, now: datetime | None = None) -> dict[str, Any]:
+    """The public document for ``now`` (validated; raises PublicExportError if it is not clean)."""
+    now = now or db.utcnow()
+    rows = _official_live(conn)
+    day_start = desk.local_day_start(now)
+    since = db.iso(day_start)
+    today = [r for r in rows if r["result"] == "UNSETTLED" and effective_tier(r) == TIER_FREE
+             and r["commence_time"] >= since]
+    settled = sorted((r for r in rows if r["result"] in PUBLIC_RESULT and r.get("settled_at")),
+                     key=lambda r: (r["settled_at"], r["pick_id"]))
+    doc = {
+        "schema_version": SCHEMA_VERSION,
+        "generated_at": db.iso(now),
+        "brand": {"name": BRAND, "operator": OPERATOR, "tagline": HONEST_TAGLINE},
+        "free_card": {
+            "date": day_start.strftime("%Y-%m-%d"),
+            "plays": [free_play(r) for r in sorted(
+                today, key=lambda r: (r["commence_time"], r["pick_id"]))],
+        },
+        "record": {
+            "overall": _stats(settled),
+            "free": _stats([r for r in settled if effective_tier(r) == TIER_FREE]),
+            "premium": _stats([r for r in settled if effective_tier(r) == TIER_PREMIUM]),
+            "first_settled_at": settled[0]["settled_at"] if settled else None,
+            "last_settled_at": settled[-1]["settled_at"] if settled else None,
+        },
+        "settled": [settled_pick(r) for r in reversed(settled)],
+    }
+    check_public_export(doc)
+    return doc
+
+
+def check_public_export(doc: dict[str, Any]) -> None:
+    """Raise PublicExportError unless ``doc`` matches the closed public schema."""
+    errors, _backend = validate(doc, load_schema(SCHEMA_PATH))
+    if errors:
+        raise PublicExportError("public export failed its schema check: " + "; ".join(errors[:5]))
+
+
+def write_public_export(conn: sqlite3.Connection, out_dir: Path = PUBLIC_DIR,
+                        now: datetime | None = None) -> Path:
+    """Build, validate and atomically write ``<out_dir>/data.json``; returns its path."""
+    doc = build_public_export(conn, now)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / EXPORT_NAME
+    fd, tmp = tempfile.mkstemp(prefix=".data-", suffix=".json", dir=out_dir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(doc, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+        os.replace(tmp, target)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    return target

@@ -61,8 +61,7 @@ def tier_locked_reason(p: dict[str, Any], now: datetime | None = None) -> str | 
         return f"{pid} is already settled; its tier is part of the record"
     if p.get("dispatched_at"):
         return f"{pid} was already dispatched to a book"
-    start = p.get("commence_time")
-    if start and db.parse_ts(start) <= now:
+    if db.game_started(p, now):
         return f"{pid} has started; the tier locks at game time"
     return None
 

@@ -127,8 +127,9 @@ def sign_off(conn: sqlite3.Connection, pick_id: str, operator: str = OPERATOR,
     Pending picks are approved through the ledger first (committing the stake
     against bankroll and event caps). ``tier`` (free / premium, default free)
     picks the Discord card it goes to. Raises ValueError if the pick fails the
-    quantitative filters or the tier is unknown, PermissionError for any
-    operator but Captain HZ.
+    quantitative filters, the tier is unknown or the game has already started
+    (a sign-off must predate game time), PermissionError for any operator but
+    Captain HZ.
     """
     if operator != OPERATOR:
         raise PermissionError(f"only {OPERATOR} may sign off, not {operator!r}")
@@ -136,10 +137,14 @@ def sign_off(conn: sqlite3.Connection, pick_id: str, operator: str = OPERATOR,
     p = db.get_pick(conn, pick_id)
     if p is None:
         raise KeyError(f"unknown pick {pick_id}")
+    now = now or db.utcnow()
+    if db.game_started(p, now):
+        raise ValueError(f"{pick_id} started at {p['commence_time']}; a pick can't be signed "
+                         f"off once its game has started")
     reasons = quantitative_filter_reasons(p)
     if reasons:
         raise ValueError(f"{pick_id} is not a qualified bet: {'; '.join(reasons)}")
-    ts = db.iso(now or db.utcnow())
+    ts = db.iso(now)
     if p["hitl_status"] == HITL_PENDING:
         note = f"{p['hitl_reason'] or ''} | Approved by {OPERATOR} {ts}".strip(" |")
         p = Ledger(conn, p["origin"]).approve_position(pick_id, note)

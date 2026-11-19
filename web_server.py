@@ -23,6 +23,9 @@ API (JSON):
     POST /api/settle                  background: --settle (grades WIN / LOSS / PUSH / VOID)
     POST /api/settings                {"mode": "live" | "mock"}
 
+Every LIVE change also rewrites public_export/data.json (docs/public-export.md) when
+the desk runs on the real ledger or is given --public-dir.
+
 The server binds to 127.0.0.1 and has no login, so it also refuses requests
 whose Host is not localhost (DNS rebinding) and POSTs without the
 ``X-Breeze-Desk`` header (cross-site form posts cannot set it).
@@ -32,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import mimetypes
 import re
 import sqlite3
@@ -50,12 +54,14 @@ sys.path.insert(0, str(ROOT))
 from src.core import database as db  # noqa: E402
 from src.core.config import load_env  # noqa: E402
 from src.web import desk  # noqa: E402
+from src.web.public_export import PUBLIC_DIR, write_public_export  # noqa: E402
 from src.web.jobs import DailyScheduler, Job, JobBusy, JobRunner, next_run_at  # noqa: E402
 
 STATIC_DIR = ROOT / "static"
 SETTINGS_PATH = ROOT / "data" / "web_desk.json"
 LOCK_PATH = ROOT / "data" / ".desk_run.lock"
 DISCORD_DIR = ROOT / "OUTBOX" / "discord_briefs"
+log = logging.getLogger("breeze.web")
 CSRF_HEADER = "X-Breeze-Desk"
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "[::1]"})
 MAX_BODY = 16 * 1024
@@ -98,8 +104,10 @@ class DeskApp:
     def __init__(self, db_path: Path = db.DB_PATH, settings_path: Path = SETTINGS_PATH,
                  lock_path: Path = LOCK_PATH, discord_dir: Path = DISCORD_DIR,
                  static_dir: Path = STATIC_DIR, runner=None,
-                 clock: Callable[[], datetime] | None = None) -> None:
+                 clock: Callable[[], datetime] | None = None,
+                 public_dir: Path | None = None) -> None:
         self.db_path, self.settings_path = db_path, settings_path
+        self.public_dir = public_dir            # None: no public export (tests, scratch desks)
         self.discord_dir, self.static_dir = discord_dir, static_dir
         self.clock = clock or (lambda: datetime.now().astimezone())
         self._settings_lock = threading.Lock()
@@ -121,12 +129,27 @@ class DeskApp:
         return raw if raw in desk.ORIGINS else origin_for(self.mode)
 
     def refresh_drop(self, origin: str) -> dict[str, Path]:
-        """Rewrite the free and premium cards in OUTBOX; returns {tier: path}."""
+        """Rewrite the free and premium cards in OUTBOX, and the public export after a LIVE
+        change; returns {tier: path} for the cards."""
         conn = self.connect()
         try:
-            return desk.write_discord_drop(conn, origin, self.discord_dir)
+            paths = desk.write_discord_drop(conn, origin, self.discord_dir)
+            if origin == db.ORIGIN_LIVE:
+                self.refresh_public(conn)
+            return paths
         finally:
             conn.close()
+
+    def refresh_public(self, conn: sqlite3.Connection) -> Path | None:
+        """Rewrite public_export/data.json. A failure is logged, never raised: the desk
+        action that triggered it has already happened and must not look failed."""
+        if self.public_dir is None:
+            return None
+        try:
+            return write_public_export(conn, self.public_dir)
+        except Exception as exc:                                  # noqa: BLE001
+            log.error("public export not written: %s", exc)
+            return None
 
     def _after_job(self, job: Job) -> None:
         self.refresh_drop(origin_for(job.mode))
@@ -351,9 +374,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--mock", action="store_true", help="with --daily-run: force mock mode")
     ap.add_argument("--live", action="store_true", help="with --daily-run: force live mode")
     ap.add_argument("--verbose", action="store_true", help="log every request")
+    ap.add_argument("--public-dir", type=Path, default=None,
+                    help="where to write the public data.json (default public_export/ when "
+                         "--db is the real ledger; no export for another --db)")
     args = ap.parse_args(argv)
     load_env()                       # .env settings (Ollama write-ups, API keys) like the CLI
-    app = DeskApp(db_path=args.db)
+    public_dir = args.public_dir or (PUBLIC_DIR if args.db.resolve() == db.DB_PATH.resolve()
+                                     else None)
+    app = DeskApp(db_path=args.db, public_dir=public_dir)
 
     if args.daily_run:
         mode = "mock" if args.mock else "live" if args.live else app.mode

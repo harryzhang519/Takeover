@@ -319,6 +319,16 @@ def parse_ts(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
+def game_started(pick: dict[str, Any], now: datetime | None = None) -> bool:
+    """True once ``now`` has reached the pick's commence_time (False when it has none).
+
+    Game time is the line the public record is built on: sign-offs, undoing a
+    sign-off and free / premium moves all close here.
+    """
+    start = pick.get("commence_time")
+    return bool(start) and parse_ts(start) <= (now or utcnow())
+
+
 def connect(path: Path = DB_PATH) -> sqlite3.Connection:
     """Open the database in WAL mode and ensure the schema exists."""
     path.parent.mkdir(parents=True, exist_ok=True)

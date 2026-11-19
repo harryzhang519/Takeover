@@ -133,13 +133,16 @@ function ticket(v) {
          ${move}
          ${v.undoable ? '<button type="button" class="btn btn-undo" data-act="undo">Undo</button>' : ""}</div>
        ${v.post ? postBlock(v) : ""}`
+    : v.started
+    ? `<div class="t-act"><span class="closed">Game started, sign-off closed</span>
+         <button type="button" class="btn btn-decline" data-act="decline">Decline</button></div>`
     : `<div class="t-act">
          <button type="button" class="btn btn-approve" data-act="approve" data-tier="FREE">Approve free ${units(v.units)}</button>
          <button type="button" class="btn btn-premium" data-act="approve" data-tier="PREMIUM">Approve premium</button>
          <button type="button" class="btn btn-decline" data-act="decline">Decline</button>
        </div>`;
   return `<article class="ticket${v.signed ? " signed" : ""}" tabindex="0" data-id="${esc(v.pick_id)}"
-            aria-label="${esc(v.label)}, ${v.signed ? `signed off, ${TIER[v.tier]?.card || ""}` : "awaiting sign-off"}">
+            aria-label="${esc(v.label)}, ${v.signed ? `signed off, ${TIER[v.tier]?.card || ""}` : v.started ? "started, sign-off closed" : "awaiting sign-off"}">
     <div class="stub">
       <span class="stub-units">${units(v.units)}</span>
       <span class="stub-id">${esc(v.pick_id)}</span>
@@ -505,8 +508,9 @@ function wire() {
     else if (k === "a" || k === "p" || k === "d") {
       const card = all[state.focus];
       if (!card || card.classList.contains("signed")) return;
-      if (k === "d") act(card.dataset.id, "decline");
-      else act(card.dataset.id, "approve", k === "p" ? "PREMIUM" : "FREE");
+      if (k === "d") { act(card.dataset.id, "decline"); return; }
+      if (findPick(card.dataset.id)?.started) { toast("That game has started. Sign-off is closed.", true); return; }
+      act(card.dataset.id, "approve", k === "p" ? "PREMIUM" : "FREE");
     } else if (k === "t") {
       const card = all[state.focus];
       const v = card && findPick(card.dataset.id);

@@ -9,6 +9,7 @@
     python run_pipeline.py --approve PICK_ID [--tier premium] # Captain HZ sign-off (free card
                                                               # unless --tier premium)
     python run_pipeline.py --set-tier PICK_ID --tier premium  # move a signed-off open pick
+    python run_pipeline.py --export-public                    # rewrite public_export/data.json
     python run_pipeline.py --decline PICK_ID                  # Captain HZ passes
     python run_pipeline.py --undo PICK_ID                     # back to PENDING_CAPTAIN_HZ
     python run_pipeline.py --backtest [--include-mock]        # seeds 250 trades if empty
@@ -21,7 +22,8 @@ OUTBOX drop (<date>_drop.md) and content file (<date>_content.md) carry game
 picks and official 1.00u player props side by side.
 
 Actions combine and run in order: setup -> update-stats (+ prop stats) -> scan
--> props -> OUTBOX drop -> settle -> approve -> set-tier -> decline -> undo -> backtest.
+-> props -> OUTBOX drop -> settle -> approve -> set-tier -> decline -> undo -> backtest,
+then the public export after any settle / approve / set-tier / decline / undo.
 The local web desk (python web_server.py) drives the same actions from a browser.
 Everything persists to data/takeover.db (SQLite, WAL).
 """
@@ -43,6 +45,7 @@ from src.core.engine import HITL_APPROVED, HITL_PENDING  # noqa: E402
 from src.core.ledger import Ledger, undo_pick_decision  # noqa: E402
 from src.core.orchestrator import sign_off  # noqa: E402
 from src.core.tiers import TIER_LABELS, normalize_tier, set_tier  # noqa: E402
+from src.web.public_export import PUBLIC_DIR, PublicExportError, write_public_export  # noqa: E402
 from src.core.schema_validator import load_schema, validate  # noqa: E402
 from src.data.market_fetcher import OUTPUT_PATH, IngestionError, run_scan  # noqa: E402
 from src.data.prop_market_fetcher import PROP_OUTPUT_PATH, run_prop_scan  # noqa: E402
@@ -305,6 +308,24 @@ def do_undo(conn, pick_id: str) -> int:
     return 0
 
 
+def do_export_public(conn, out_dir: Path) -> int:
+    try:
+        path = write_public_export(conn, out_dir)
+    except PublicExportError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    shown = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+    print(f"[public] wrote {shown}")
+    return 0
+
+
+def public_dir_for(args) -> Path | None:
+    """--public-dir, else public_export/ for the real ledger; no automatic export for another --db."""
+    if args.public_dir:
+        return args.public_dir
+    return PUBLIC_DIR if args.db.resolve() == db.DB_PATH.resolve() else None
+
+
 def do_backtest(conn, include_mock: bool, dirs: dict[str, Path]) -> int:
     print("\n== BACKTEST")
     bankroll = bankroll_units()
@@ -355,13 +376,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--backtest", action="store_true", help="Run the backtester")
     ap.add_argument("--include-mock", action="store_true", help="Backtest MOCK picks too")
     ap.add_argument("--focus", default="both", choices=["both", "parlay_tax", "house_money"])
+    ap.add_argument("--export-public", action="store_true",
+                    help="Rewrite the public data.json (LIVE free plays + settled record)")
+    ap.add_argument("--public-dir", type=Path, default=None,
+                    help="where the public data.json goes (default public_export/ when --db is "
+                         "the real ledger)")
     ap.add_argument("--db", type=Path, default=db.DB_PATH, help="SQLite path")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="[%(name)s] %(message)s", stream=sys.stdout)
 
     if not (args.setup_env or args.update_stats or args.scan or args.mock or args.settle
             or args.approve or args.set_tier or args.decline or args.undo or args.backtest
-            or args.props):
+            or args.props or args.export_public):
         ap.print_help()
         return 2
     if args.set_tier and not args.tier:
@@ -412,6 +438,13 @@ def main(argv: list[str] | None = None) -> int:
             rc |= do_decline(conn, args.decline)
         if args.undo:
             rc |= do_undo(conn, args.undo)
+        public_dir = public_dir_for(args)
+        changed = args.settle or args.approve or args.set_tier or args.decline or args.undo
+        if args.export_public and public_dir is None:
+            print("ERROR: --export-public with another --db needs --public-dir", file=sys.stderr)
+            rc |= 1
+        elif public_dir is not None and (changed or args.export_public):
+            rc |= do_export_public(conn, public_dir)
         if args.backtest:
             rc |= do_backtest(conn, args.include_mock, dirs)
     finally:

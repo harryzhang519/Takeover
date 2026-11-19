@@ -1,0 +1,121 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://breeze.local/schemas/public_export_schema.json",
+  "title": "Breeze Bets Public Export",
+  "description": "public_export/data.json: the only Breeze Bets data meant for the public. Today's signed-off free plays and the settled record. Never pending, declined or open premium picks, and never model internals. Every object is closed (additionalProperties false) so a new field cannot leak by accident; the exporter validates against this schema before writing.",
+  "type": "object",
+  "required": ["schema_version", "generated_at", "brand", "free_card", "record", "settled"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"type": "integer", "enum": [1]},
+    "generated_at": {"$ref": "#/definitions/timestamp"},
+    "brand": {
+      "type": "object",
+      "required": ["name", "operator", "tagline"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "operator": {"type": "string", "minLength": 1},
+        "tagline": {"type": "string", "minLength": 1}
+      }
+    },
+    "free_card": {
+      "type": "object",
+      "required": ["date", "plays"],
+      "additionalProperties": false,
+      "properties": {
+        "date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+        "plays": {"type": "array", "items": {"$ref": "#/definitions/free_play"}}
+      }
+    },
+    "record": {
+      "type": "object",
+      "required": ["overall", "free", "premium", "first_settled_at", "last_settled_at"],
+      "additionalProperties": false,
+      "properties": {
+        "overall": {"$ref": "#/definitions/stats"},
+        "free": {"$ref": "#/definitions/stats"},
+        "premium": {"$ref": "#/definitions/stats"},
+        "first_settled_at": {"type": ["string", "null"]},
+        "last_settled_at": {"type": ["string", "null"]}
+      }
+    },
+    "settled": {"type": "array", "items": {"$ref": "#/definitions/settled_pick"}}
+  },
+  "definitions": {
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "nullable_number": {"type": ["number", "null"]},
+    "stats": {
+      "type": "object",
+      "required": ["picks", "wins", "losses", "voids", "record", "risked_units", "net_units",
+                   "roi_percent", "win_rate", "clv_n", "clv_avg", "clv_beat_rate"],
+      "additionalProperties": false,
+      "properties": {
+        "picks": {"type": "integer", "minimum": 0},
+        "wins": {"type": "integer", "minimum": 0},
+        "losses": {"type": "integer", "minimum": 0},
+        "voids": {"type": "integer", "minimum": 0},
+        "record": {"type": "string", "pattern": "^\\d+-\\d+-\\d+$"},
+        "risked_units": {"type": "number", "minimum": 0},
+        "net_units": {"type": "number"},
+        "roi_percent": {"$ref": "#/definitions/nullable_number"},
+        "win_rate": {"$ref": "#/definitions/nullable_number"},
+        "clv_n": {"type": "integer", "minimum": 0},
+        "clv_avg": {"$ref": "#/definitions/nullable_number"},
+        "clv_beat_rate": {"$ref": "#/definitions/nullable_number"}
+      }
+    },
+    "free_play": {
+      "type": "object",
+      "required": ["id", "tier", "league", "kind", "market", "pick", "event", "book",
+                   "odds_american", "odds_decimal", "units", "starts_at", "posted_at", "writeup"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^PK-[0-9a-f]{6,40}$"},
+        "tier": {"type": "string", "enum": ["free"]},
+        "league": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "enum": ["game", "prop"]},
+        "market": {"type": "string", "minLength": 1},
+        "pick": {"type": "string", "minLength": 1},
+        "event": {"type": "string", "minLength": 1},
+        "book": {"type": ["string", "null"]},
+        "odds_american": {"type": "integer"},
+        "odds_decimal": {"type": "number", "minimum": 1},
+        "units": {"type": "number", "minimum": 0},
+        "starts_at": {"$ref": "#/definitions/timestamp"},
+        "posted_at": {"$ref": "#/definitions/timestamp"},
+        "writeup": {"type": ["string", "null"]}
+      }
+    },
+    "settled_pick": {
+      "type": "object",
+      "required": ["id", "tier", "league", "kind", "market", "pick", "event", "book",
+                   "odds_american", "odds_decimal", "units", "starts_at", "posted_at",
+                   "result", "net_units", "closing_odds_american", "clv_percent", "settled_at"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^PK-[0-9a-f]{6,40}$"},
+        "tier": {"type": "string", "enum": ["free", "premium"]},
+        "league": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "enum": ["game", "prop"]},
+        "market": {"type": "string", "minLength": 1},
+        "pick": {"type": "string", "minLength": 1},
+        "event": {"type": "string", "minLength": 1},
+        "book": {"type": ["string", "null"]},
+        "odds_american": {"type": "integer"},
+        "odds_decimal": {"type": "number", "minimum": 1},
+        "units": {"type": "number", "minimum": 0},
+        "starts_at": {"$ref": "#/definitions/timestamp"},
+        "posted_at": {"$ref": "#/definitions/timestamp"},
+        "result": {"type": "string", "enum": ["WIN", "LOSS", "PUSH", "VOID"]},
+        "net_units": {"type": "number"},
+        "closing_odds_american": {"type": ["integer", "null"]},
+        "clv_percent": {"$ref": "#/definitions/nullable_number"},
+        "settled_at": {"$ref": "#/definitions/timestamp"}
+      }
+    }
+  }
+}

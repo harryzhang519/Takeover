@@ -32,6 +32,10 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
    - **Older picks:** open picks from earlier days aren't listed. A notice tells you to settle them instead.
 3. **Sign-off:**
    - **Approve** runs the same sign-off as `run_pipeline.py --approve`, with the same quantitative filters, event caps and bankroll check.
+   - **Sign-off closes at game time.**
+     - Desk, CLI and **Approve all qualified** all refuse to sign off a pick whose game has started.
+     - On the desk, such a pick shows *Game started, sign-off closed* and offers only **Decline**.
+     - This is what keeps the public record a record of picks posted before the game (see [public-export.md](public-export.md)).
    - **Free or premium:** every sign-off also picks the Discord card the pick goes on.
      - **Approve free** puts it on the free card; this is the default.
      - **Approve premium** puts it on the premium card. From the CLI: `run_pipeline.py --approve PICK_ID --tier premium`.
@@ -40,7 +44,10 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
    - **Decline** sets `hitl_status` to `DECLINED` (also available as `run_pipeline.py --decline PICK_ID`). The pick drops out of the queue, the exposure caps, the tracker and both Discord cards.
    - **Approve all qualified** signs off only picks that pass every filter, all as free plays, and reports the rest.
    - **Undo:** every approve or decline shows an 8-second toast with an **Undo** button, and `Z` undoes your most recent one. Signed picks on the slate and in **Open official plays** keep an **Undo** button until they're settled, and **Declined today** at the bottom of the slate lists the day's passes with **Undo** on each. Undo sends the pick back to `PENDING_CAPTAIN_HZ`; it's also `run_pipeline.py --undo PICK_ID`.
-   - **What undo won't do:** it refuses a pick that's already graded (WIN, LOSS, PUSH or VOID) or was dispatched to a book. A declined pick returns only if it still fits the event caps and available cash.
+   - **What undo won't do:**
+     - It refuses a pick that's already graded (WIN, LOSS, PUSH or VOID) or was dispatched to a book.
+     - It refuses a signed-off pick whose game has started: a play posted before tip-off stays in the record however the game goes.
+     - A declined pick returns only if it still fits the event caps and available cash; once its game has started it can come back to the queue but can't be signed off.
    - **Bankroll effect:** undoing an approval releases the committed stake back to cash. The pick goes back to holding a pending reservation, the same as before you approved it. The journal is append-only, so the reversal is a new `STAKE_UNCOMMITTED` row that cancels the `STAKE_COMMITTED` row, and approving again leaves one net commitment.
    - **Undo and the card:** undo also clears the pick's card, so the next approval chooses again.
    - **Keyboard:**
@@ -100,6 +107,10 @@ powershell -ExecutionPolicy Bypass -File scripts\register_breeze_9am.ps1 -Unregi
 
 The task runs `web_server.py --daily-run`. If the PC is asleep at 9:00, it runs as soon as the PC wakes. The task and the server share `data/.desk_run.lock`, so two pipeline runs never overlap.
 
+## Public export
+
+Every LIVE change (sign-off, card switch, decline, undo, settlement) also rewrites `public_export/data.json`. It holds today's free plays and the settled record, and never pending, declined or open premium picks. It's written only for the real ledger, and `run_pipeline.py --export-public` rewrites it on demand. The schema and its guarantees are in [public-export.md](public-export.md). Pass `--public-dir PATH` to `web_server.py` to export from another `--db`.
+
 ## API
 
 | Method | Path | Does |
@@ -118,4 +129,4 @@ The task runs `web_server.py --daily-run`. If the PC is asleep at 9:00, it runs 
 | POST | `/api/settle` | Background settlement |
 | POST | `/api/settings` | `{"mode": "live" \| "mock"}` |
 
-The code lives in `web_server.py` (HTTP and routes), `src/web/desk.py` (slate, tracker and actions), `src/core/tiers.py` (free / premium cards and the game-time lock), `src/web/jobs.py` (pipeline jobs, the lock and the scheduler), `templates/writeup_generator.py` (facts, Ollama and the template voice), `templates/discord_templates.py` (the post format) and `static/` (the page). The tests are in `tests/test_web_desk.py`, `tests/test_writeups.py` and `tests/test_tiers.py`.
+The code lives in `web_server.py` (HTTP and routes), `src/web/desk.py` (slate, tracker and actions), `src/core/tiers.py` (free / premium cards and the game-time lock), `src/web/public_export.py` (the public data.json), `src/web/jobs.py` (pipeline jobs, the lock and the scheduler), `templates/writeup_generator.py` (facts, Ollama and the template voice), `templates/discord_templates.py` (the post format) and `static/` (the page). The tests are in `tests/test_web_desk.py`, `tests/test_writeups.py`, `tests/test_tiers.py` and `tests/test_public_export.py`.

@@ -418,12 +418,15 @@ class Ledger:
                       float(p["kelly_units"] or 0.0) if was_committed else 0.0)
         return db.get_pick(self.conn, pick_id)  # type: ignore[return-value]
 
-    def undo_decision(self, pick_id: str, note: str | None = None) -> dict[str, Any]:
+    def undo_decision(self, pick_id: str, note: str | None = None,
+                      now: datetime | None = None) -> dict[str, Any]:
         """Revert an APPROVED or DECLINED open pick to PENDING_CAPTAIN_HZ.
 
         Only open picks (result UNSETTLED) that were never dispatched can be
-        undone. Any Discord write-up and free / premium tier are cleared with
-        the sign-off. The journal
+        undone, and a Captain HZ sign-off can't be undone once its game has
+        started: a play posted before game time stays in the record however
+        the game goes. Any Discord write-up and free / premium tier are cleared
+        with the sign-off. The journal
         is append-only, so the reversal is a new row rather than a deleted one:
         an APPROVED stake gets ``STAKE_UNCOMMITTED`` (+stake), which nets its
         ``STAKE_COMMITTED`` to zero, so approving again later leaves exactly
@@ -438,6 +441,9 @@ class Ledger:
                              f"undone")
         if p["dispatched_at"]:
             raise ValueError(f"{pick_id} was already dispatched to a book; it cannot be undone")
+        if p["hitl_status"] == HITL_APPROVED and p["signoff_at"] and db.game_started(p, now):
+            raise ValueError(f"{pick_id} has started; a sign-off is part of the record once "
+                             f"its game starts and cannot be undone")
         status = p["hitl_status"]
         stake = float(p["kelly_units"] or 0.0)
         if status == HITL_DECLINED:
@@ -514,9 +520,9 @@ class Ledger:
 
 
 def undo_pick_decision(conn: sqlite3.Connection, pick_id: str,
-                       note: str | None = None) -> dict[str, Any]:
+                       note: str | None = None, now: datetime | None = None) -> dict[str, Any]:
     """Revert an APPROVED or DECLINED open pick to PENDING_CAPTAIN_HZ (see Ledger.undo_decision)."""
     p = db.get_pick(conn, pick_id)
     if p is None:
         raise KeyError(f"unknown pick {pick_id}")
-    return Ledger(conn, p["origin"]).undo_decision(pick_id, note)
+    return Ledger(conn, p["origin"]).undo_decision(pick_id, note, now)

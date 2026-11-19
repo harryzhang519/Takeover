@@ -12,7 +12,7 @@ from __future__ import annotations
 import sqlite3
 import sys
 import types
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -51,6 +51,7 @@ from src.data.settler import GameScore  # noqa: E402
 
 NOW = datetime(2026, 11, 10, 12, 0, tzinfo=timezone.utc)
 HOME, AWAY = "Boston Celtics", "Milwaukee Bucks"
+PLAYED = "2026-11-09T00:30:00Z"            # tipped off before NOW: ready to grade
 
 
 @pytest.fixture
@@ -69,7 +70,9 @@ def make_pick(pick_id="P1", event_id="E1", units=1.0, american=120, fair=0.50,
               status=HITL_APPROVED, origin=db.ORIGIN_LIVE, **kw):
     dec = 1 + american / 100 if american > 0 else 1 + 100 / -american
     p = {"pick_id": pick_id, "created_at": "2026-11-08T12:00:00Z",
-         "commence_time": "2026-11-09T00:30:00Z", "sport": "basketball_nba",
+         # Tomorrow on the real clock: sign-offs close at game time, and some tests
+         # sign off without a fixed ``now``.
+         "commence_time": db.iso(db.utcnow() + timedelta(days=1)), "sport": "basketball_nba",
          "event_id": event_id, "event_name": f"{AWAY} @ {HOME}", "market_type": "h2h",
          "selection": HOME, "line_point": None, "bookmaker": "DraftKings",
          "offered_american": american, "offered_decimal": round(dec, 6), "fair_prob": fair,
@@ -532,12 +535,13 @@ class TestReconciliation:
         monkeypatch.setattr(settler, "fetch_scores", lambda c, s, d: games)
 
     def test_reconcile_grades_and_credits_bankroll(self, conn, ledger, monkeypatch):
-        ledger.record_position(make_pick("ML", "E1", units=1.0, american=120))
+        ledger.record_position(make_pick("ML", "E1", units=1.0, american=120, commence_time=PLAYED))
         ledger.record_position(make_pick("SPR", "E2", units=1.0, american=-110,
-                                         market_type="spreads", line_point=-3.5, fair=0.55))
+                                         market_type="spreads", line_point=-3.5, fair=0.55,
+                                         commence_time=PLAYED))
         ledger.record_position(make_pick("TOT", "E3", units=0.5, american=-105,
                                          market_type="totals", selection="Over",
-                                         line_point=220.5, fair=0.55))
+                                         line_point=220.5, fair=0.55, commence_time=PLAYED))
         self._with_board(monkeypatch, [GameScore(HOME, AWAY, 112, 108, True)])
         out = settler.reconcile_pending_bets(conn, now=NOW)
         assert out["grading"]["graded"] == 3
@@ -551,13 +555,13 @@ class TestReconciliation:
         assert out["closing"]["no_snapshot"] == 3
 
     def test_cancelled_postponed_and_live_games(self, conn, ledger, monkeypatch):
-        ledger.record_position(make_pick("C", units=1.0))
+        ledger.record_position(make_pick("C", units=1.0, commence_time=PLAYED))
         self._with_board(monkeypatch, [GameScore(HOME, AWAY, 0, 0, False, cancelled=True)])
         assert settler.grade_settled_games(conn, now=NOW)["cancelled"] == 1
         assert db.get_pick(conn, "C")["result"] == "CANCELLED"
         assert ledger.state().cash == pytest.approx(100.0)
 
-        ledger.record_position(make_pick("P", event_id="E2"))
+        ledger.record_position(make_pick("P", event_id="E2", commence_time=PLAYED))
         self._with_board(monkeypatch, [GameScore(HOME, AWAY, 0, 0, False, postponed=True)])
         assert settler.grade_settled_games(conn, now=NOW)["postponed"] == 1
         self._with_board(monkeypatch, [GameScore(HOME, AWAY, 50, 40, False)])

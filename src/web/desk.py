@@ -141,7 +141,8 @@ def pick_view(p: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
         "undoable": (p.get("result") == "UNSETTLED" and not p.get("dispatched_at")
                      and (p.get("hitl_status") == HITL_DECLINED
                           or (p.get("hitl_status") == HITL_APPROVED
-                              and bool(p.get("signoff_at"))))),
+                              and bool(p.get("signoff_at"))
+                              and not db.game_started(p, now)))),
         "writeup": p.get("discord_writeup"), "writeup_source": p.get("writeup_source"),
         "tier": effective_tier(p),
         "tier_locked": effective_tier(p) is not None and tier_locked_reason(p, now) is not None,
@@ -304,7 +305,7 @@ def undo(conn: sqlite3.Connection, pick_id: str, now: datetime | None = None
     _require(conn, pick_id)
     ts = db.iso(now or db.utcnow())
     try:
-        p = undo_pick_decision(conn, pick_id, f"Undone by {OPERATOR} {ts}")
+        p = undo_pick_decision(conn, pick_id, f"Undone by {OPERATOR} {ts}", now)
     except ValueError as exc:
         raise DeskError(str(exc)) from exc
     return pick_view(p, now)
@@ -335,7 +336,7 @@ def approve_all_qualified(conn: sqlite3.Connection, origin: str, now: datetime |
 # ==========================================================================
 # Tracker
 # ==========================================================================
-def _agg(rows: list[dict[str, Any]]) -> dict[str, Any]:
+def record_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
     w = sum(r["result"] == "WIN" for r in rows)
     lo = sum(r["result"] == "LOSS" for r in rows)
     v = sum(r["result"] in VOID_RESULTS for r in rows)
@@ -365,16 +366,16 @@ def tracker(conn: sqlite3.Connection, origin: str, now: datetime | None = None,
     for r in settled:
         cum += float(r["net_units"] or 0.0)
         curve.append({"t": r["settled_at"], "net": round(cum, 2), "pick_id": r["pick_id"]})
-    summary = _agg(settled)
+    summary = record_stats(settled)
     summary.update(open_count=len(open_rows),
                    open_units=round(sum(float(r["kelly_units"] or 0.0) for r in open_rows), 2))
     return {
         "origin": origin, "summary": summary,
-        "by_league": {lg: _agg([r for r in settled if league_of(r) == lg])
+        "by_league": {lg: record_stats([r for r in settled if league_of(r) == lg])
                       for lg in SPORT_ORDER},
-        "by_kind": {"game": _agg([r for r in settled if not is_prop_market(r["market_type"])]),
-                    "prop": _agg([r for r in settled if is_prop_market(r["market_type"])])},
-        "by_tier": {t: _agg([r for r in settled if effective_tier(r) == t]) for t in TIERS},
+        "by_kind": {"game": record_stats([r for r in settled if not is_prop_market(r["market_type"])]),
+                    "prop": record_stats([r for r in settled if is_prop_market(r["market_type"])])},
+        "by_tier": {t: record_stats([r for r in settled if effective_tier(r) == t]) for t in TIERS},
         "curve": curve,
         "open": [with_post(pick_view(r, now)) for r in open_rows],
         "settled": [pick_view(r, now) for r in reversed(settled[-history_limit:])],

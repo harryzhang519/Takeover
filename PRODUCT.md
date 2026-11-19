@@ -32,11 +32,15 @@ Verified and math-first. The edge comes from the math: sharp de-vigging, fair-pr
 
 - **Daily rhythm:** at 9:00 AM the desk settles finished games, then runs a stats update and scan. The run comes from the server's scheduler or from Windows Task Scheduler (`scripts/register_breeze_9am.ps1`).
 - **Live / Mock:** a toggle switches the desk between the live ledger and the mock one. Mock runs make no network calls and write separate `_mock` outputs.
-- **Sign-off lifecycle:** a pick moves from `PENDING_CAPTAIN_HZ` to APPROVED or DECLINED. Undo is allowed until the pick is graded or dispatched. Grading is WIN / LOSS / PUSH / VOID.
+- **Sign-off lifecycle:** a pick moves from `PENDING_CAPTAIN_HZ` to APPROVED or DECLINED.
+  - **Game time is the line.** Sign-off, undoing a sign-off, and moving a pick between free and premium all close when the game starts.
+  - **Undo:** otherwise allowed until the pick is graded or dispatched.
+  - **Grading:** WIN / LOSS / PUSH / VOID.
 - **Outputs:**
   - **Discord cards:** the free card goes to `OUTBOX/discord_briefs/<date>_free_card.md` and the premium card to `<date>_premium_card.md`.
   - **Social content:** `OUTBOX/social_distribution/`.
   - **Scans:** `OUTBOX/market_scans/`.
+  - **Public data:** `public_export/data.json`. It holds today's free plays and the settled record, is rewritten after every LIVE change, and is never committed (see `docs/public-export.md`).
 - **Keyboard-first desk:** `J`/`K` move between picks, `A` approves as a free play, `P` approves for premium, `T` switches a signed pick's card, `D` declines and `Z` undoes the last one.
 - **Local only:** the desk binds to `127.0.0.1`, has no login, and every POST must carry the `X-Breeze-Desk` header.
 
@@ -51,6 +55,10 @@ Verified and math-first. The edge comes from the math: sharp de-vigging, fair-pr
   - **At sign-off:** every pick is tagged FREE (the default) or PREMIUM.
   - **Lock:** the tier can be switched until game time, then it's fixed, so the two records stay honest.
   - **Still undecided:** premium pricing, delivery and what it includes.
+- **Public data contract:** the public site reads `public_export/data.json` (schema v1, `schemas/public_export_schema.json`).
+  - **Included:** a pick is public only if it was signed off before its game started.
+  - **Excluded:** pending, declined, unsigned, mock and open premium picks, and all model internals.
+  - **Guard:** the file is validated against the closed schema before every write.
 - **Undecided:** the shape of the public surface and where it is hosted. The operator desk has no login and binds to localhost, so it can't be made public as it is.
 
 ## Brand Commitments

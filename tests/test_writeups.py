@@ -430,7 +430,7 @@ def test_approve_all_writes_up_every_approved_pick(nba_world) -> None:
 
 
 def test_cli_approve_writes_up(nba_world, tmp_path, capsys) -> None:
-    _record(nba_world, _nba_game_pick())
+    _record(nba_world, _nba_game_pick(commence_time=_commence_soon()))
     assert run_pipeline.main(["--approve", "PK-0a0a0a000001", "--db",
                               str(tmp_path / "takeover.db")]) == 0
     assert "[writeup] (template)" in capsys.readouterr().out

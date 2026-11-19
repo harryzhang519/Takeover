@@ -244,6 +244,10 @@ kbd {
 .tier-premium { color: var(--tier-premium); }
 .signed-row .tier { font-size: 14px; padding: 4px 9px; }
 .hist .h-meta .tier { font-size: 10.5px; padding: 2px 5px; margin-right: 2px; }
+.closed {
+  align-self: center; color: var(--status-void); font: 700 14px/1 var(--font-display);
+  text-transform: uppercase; letter-spacing: .06em;
+}
 .btn-premium { background: transparent; border-color: var(--tier-premium); color: var(--tier-premium); }
 .btn-premium:hover:not(:disabled) { border-color: var(--tier-premium); background: rgba(185, 166, 255, .12); }
 

@@ -548,7 +548,7 @@ def test_undo_blocked_for_settled_declined_and_pending_and_dispatched(conn) -> N
 
 
 def test_cli_undo(conn, tmp_path, capsys) -> None:
-    _record(conn, _pick("PK-777777000011"))
+    _record(conn, _pick("PK-777777000011", commence_time=db.iso(db.utcnow() + timedelta(hours=3))))
     desk.approve(conn, "PK-777777000011", now=NOW)
     path = str(tmp_path / "takeover.db")
     assert run_pipeline.main(["--undo", "PK-777777000011", "--db", path]) == 0
