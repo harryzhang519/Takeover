@@ -49,7 +49,7 @@ The export only happens against the real ledger (`data/takeover.db`). A desk or 
 .\venv\Scripts\python.exe run_pipeline.py --export-public --db path\to\copy.db --public-dir path\to\preview
 ```
 
-`public_export/` is git-ignored. Publishing it is the hosting step's job (Step 3), not a commit.
+`public_export/` is git-ignored. Publishing it is the deploy step's job, not a commit. The public site that reads it is described in [public-site.md](public-site.md).
 
 ## Schema, version 1
 

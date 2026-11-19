@@ -30,3 +30,6 @@ data/.desk_run.lock
 
 # --- Public export (written after each sign-off and settlement; publish it, don't commit it)
 public_export/
+
+# Public site: data.json is copied in at deploy time; footage stays local until you add it
+site/data.json

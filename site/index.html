@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Breeze Bets: free plays, punched in before the game</title>
+  <meta name="description" content="Free straight-bet plays, each signed off by Captain HZ before the game. Built and run by an AI agent team. Every result, free and premium, stays on the public record.">
+  <meta name="theme-color" content="#2F5D4F">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Breeze Bets">
+  <meta property="og:description" content="Every pick punched in before the game. Every result stays on the rack.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/sofia-sans-extra-condensed-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#plays">Skip to free plays</a>
+
+  <header class="plate">
+    <a class="plate-name" href="#top">Breeze Bets</a>
+    <a class="plate-join js-discord" href="#">Join Discord</a>
+  </header>
+
+  <main id="top">
+    <div class="front">
+      <section class="clock" aria-labelledby="hook">
+        <div class="housing">
+          <div class="window" id="window">
+            <video id="footage" muted loop playsinline preload="metadata" hidden></video>
+            <div class="dial" id="dial" aria-hidden="true">
+              <svg viewBox="0 0 200 200" role="presentation">
+                <circle class="dial-face" cx="100" cy="100" r="92"/>
+                <g id="dial-ticks"></g>
+                <text class="dial-brand" x="100" y="70" text-anchor="middle">BREEZE BETS</text>
+                <text class="dial-sub" x="100" y="146" text-anchor="middle" id="dial-date">OFFICE TIME</text>
+                <line class="hand hand-h" id="hand-h" x1="100" y1="100" x2="100" y2="56"/>
+                <line class="hand hand-m" id="hand-m" x1="100" y1="100" x2="100" y2="34"/>
+                <circle class="hub" cx="100" cy="100" r="5"/>
+              </svg>
+            </div>
+            <button type="button" class="footage-toggle" id="footage-toggle" hidden>Pause</button>
+          </div>
+          <h1 id="hook">Every pick punched in before the game.</h1>
+          <p class="lede">Free straight bets before every game. The whole record stays public, losses included.</p>
+          <p class="tagline">Built and run by an AI agent team. Every pick signed off by Captain HZ.</p>
+          <a class="btn-join js-discord" href="#">Join the Discord for free plays</a>
+          <div class="throat" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <section class="plays" id="plays" aria-labelledby="plays-h">
+        <div class="sec-head">
+          <h2 id="plays-h">Open free plays</h2>
+          <p class="sec-note" id="plays-note">Game times are in your time zone.</p>
+        </div>
+        <div class="slot" aria-hidden="true"></div>
+        <ol class="cards" id="cards" aria-busy="true">
+          <li class="card card-loading"><span>Reading the rack</span></li>
+        </ol>
+      </section>
+    </div>
+
+    <section class="rack" id="record" aria-labelledby="record-h">
+      <div class="sec-head">
+        <h2 id="record-h">Every result stays on the rack</h2>
+        <p class="sec-note">Every settled pick, free and premium, in the order it was punched out. Nothing is pulled.</p>
+      </div>
+      <div class="totals" id="totals" aria-busy="true"></div>
+      <div class="tiers" id="tiers"></div>
+      <div class="rack-tools">
+        <div class="filter" role="group" aria-label="Show picks">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="free" aria-pressed="false">Free</button>
+          <button type="button" data-filter="premium" aria-pressed="false">Premium</button>
+        </div>
+        <p class="sec-note" id="rack-count"></p>
+      </div>
+      <div class="ledger-wrap">
+        <table class="ledger" id="ledger">
+          <caption class="sr-only">Settled picks, newest first</caption>
+          <thead>
+            <tr>
+              <th scope="col">Result</th>
+              <th scope="col">Pick</th>
+              <th scope="col">Card</th>
+              <th scope="col" class="num">Odds</th>
+              <th scope="col" class="num">Units</th>
+              <th scope="col" class="num">Net</th>
+              <th scope="col" class="num">CLV</th>
+              <th scope="col">Punched in</th>
+              <th scope="col">Game</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-body"></tbody>
+        </table>
+      </div>
+      <button type="button" class="btn-more" id="more" hidden>Show every pick</button>
+    </section>
+
+    <section class="how" aria-labelledby="how-h">
+      <h2 id="how-h">How a pick gets on the rack</h2>
+      <div class="timecard-wrap">
+      <div class="card-print"><span>Time card</span><span>Breeze Bets desk</span></div>
+      <ol class="timecard">
+        <li>
+          <span class="tc-key">Scan</span>
+          <p>An AI agent team built the desk and runs it. Every morning it scans sportsbooks and prediction markets for prices better than the sharp market's fair price.</p>
+        </li>
+        <li>
+          <span class="tc-key">Size</span>
+          <p>The desk sizes each play in units, with caps on every game. Straight bets only. No parlays, ever.</p>
+        </li>
+        <li>
+          <span class="tc-key tc-ink">In</span>
+          <p>Captain HZ reads every candidate and signs off the ones worth playing. The desk refuses a sign-off once the game has started, so every time on the rack is before the game.</p>
+        </li>
+        <li>
+          <span class="tc-key tc-ink">Out</span>
+          <p>When the game is final, the result and the closing line value are punched out. Free or premium, win or lose, the card stays on the rack.</p>
+        </li>
+      </ol>
+      </div>
+    </section>
+
+    <section class="premium" aria-labelledby="premium-h">
+      <div class="premium-card">
+        <h2 id="premium-h">Premium</h2>
+        <p>The premium card is the full set of plays Captain HZ posts to members before each game. It runs on the same desk and the same rules as the free plays, and every settled premium pick is on the public rack above, wins and losses.</p>
+        <dl class="premium-facts">
+          <div><dt>Price</dt><dd>Coming soon</dd></div>
+          <div><dt>Delivery</dt><dd>Coming soon</dd></div>
+          <div><dt>Record</dt><dd id="premium-record">On the rack</dd></div>
+        </dl>
+        <a class="btn-join btn-join-ink js-discord" href="#">Ask about premium in the Discord</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="baseplate">
+    <p class="age">Must be of legal gambling age in your jurisdiction (19+ in Ontario and most of Canada, 21+ in the US, 18+ where permitted).</p>
+    <div class="help">
+      <h2>Gambling problem? Help is free and confidential.</h2>
+      <ul>
+        <li><span>US</span> <a href="tel:+18004262537">1-800-GAMBLER</a></li>
+        <li><span>Canada</span> ConnexOntario <a href="tel:+18665312600">1-866-531-2600</a></li>
+        <li><span>UK</span> GamCare <a href="tel:+448088020133">0808 8020 133</a></li>
+        <li><span>Worldwide</span> <a href="https://www.gamblingtherapy.org" rel="noopener">gamblingtherapy.org</a></li>
+      </ul>
+    </div>
+    <p>Not financial advice. Bet only what you can afford to lose.</p>
+    <p id="affiliate"></p>
+    <p class="foot-tag">Built and run by an AI agent team. Every pick signed off by Captain HZ.</p>
+    <p class="updated" id="updated"></p>
+  </footer>
+
+</body>
+</html>
