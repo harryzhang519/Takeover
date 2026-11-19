@@ -496,3 +496,107 @@ def test_http_manual_units_and_grade(server, tmp_path) -> None:
     assert out["pick"]["pick_id"] not in json.dumps(public)
     status, out = _post(f"{base}/api/picks/{pid}/units", {"units": "lots"})
     assert status == 400 and "must be a number" in out["error"]
+
+
+# ==========================================================================
+# Deleting a backfill and switching it on / off the public site
+# ==========================================================================
+def test_delete_settled_backfill_restores_the_bankroll_and_stats(conn) -> None:
+    led = Ledger(conn, LIVE)
+    before = led.state()
+    v = _manual(conn, hours=-20, result="win", publish="on")
+    assert led.state().cash != before.cash
+    gone = desk.delete_backfill(conn, v["pick_id"], NOW)
+    assert gone["deleted"] and gone["pick_id"] == v["pick_id"]
+    assert db.get_pick(conn, v["pick_id"]) is None
+    after = led.state()
+    assert (after.cash, after.realized_pnl, after.exposure) == (before.cash, before.realized_pnl,
+                                                                before.exposure)
+    assert _journal(led, v["pick_id"]) == 0.0                # committed, paid out, reversed
+    assert [j["kind"] for j in led.journal(v["pick_id"])][-1] == "BACKFILL_DELETED"
+    assert desk.tracker(conn, LIVE, NOW)["summary"]["picks"] == 0
+    assert v["pick_id"] not in json.dumps(pe.build_public_export(conn, NOW))
+
+
+def test_delete_open_backfill_releases_its_stake(conn) -> None:
+    led = Ledger(conn, LIVE)
+    v = _manual(conn, hours=-1)
+    assert led.state().exposure == 1.5
+    desk.delete_backfill(conn, v["pick_id"], NOW)
+    assert led.state().exposure == 0.0 and _journal(led, v["pick_id"]) == 0.0
+
+
+def test_delete_refused_for_every_pick_that_is_not_a_backfill(conn) -> None:
+    _record(conn, _pick("PK-f00000000001"), _pick("PK-f00000000002"))
+    desk.approve(conn, "PK-f00000000001", NOW)
+    live_manual = _manual(conn)                               # logged before its game
+    Ledger(conn, LIVE).settle_position("PK-f00000000002", "WIN", NOW + timedelta(hours=5))
+    graded_live = _manual(conn, pick="Graded live")
+    desk.grade(conn, graded_live["pick_id"], "loss", NOW + timedelta(hours=5))
+    later = NOW + timedelta(hours=6)                          # every game has started
+    for pid in ("PK-f00000000001", "PK-f00000000002", live_manual["pick_id"],
+                graded_live["pick_id"]):
+        with pytest.raises(desk.DeskError, match="only backfills can be deleted") as exc:
+            desk.delete_backfill(conn, pid, later)
+        assert exc.value.status == 409
+        assert db.get_pick(conn, pid) is not None
+    with pytest.raises(desk.DeskError) as exc:
+        desk.delete_backfill(conn, "PK-ffffffffffff", NOW)
+    assert exc.value.status == 404
+
+
+def test_toggle_backfill_on_and_off_the_public_site(conn) -> None:
+    v = _manual(conn, hours=-20, result="loss")
+    pid = v["pick_id"]
+    assert pid not in json.dumps(pe.build_public_export(conn, NOW))
+    on = desk.set_public(conn, pid, True, NOW)
+    assert on["publish_backfill"] and "public site as Backfilled" in on["reason"]
+    doc = pe.build_public_export(conn, NOW)
+    assert [(p["id"], p["backfilled"]) for p in doc["settled"]] == [(pid, True)]
+    assert doc["record"]["overall"]["record"] == "0-1-0"
+    off = desk.set_public(conn, pid, "false", NOW)
+    assert not off["publish_backfill"]
+    doc = pe.build_public_export(conn, NOW)
+    assert pid not in json.dumps(doc) and doc["record"]["overall"]["picks"] == 0
+    assert desk.tracker(conn, LIVE, NOW)["summary"]["picks"] == 1      # the desk keeps it
+
+
+def test_toggle_refused_for_picks_that_are_not_backfills(conn) -> None:
+    _record(conn, _pick("PK-f00000000003"))
+    desk.approve(conn, "PK-f00000000003", NOW)
+    live_manual = _manual(conn)
+    for pid in ("PK-f00000000003", live_manual["pick_id"]):
+        with pytest.raises(desk.DeskError, match="only backfills can be moved"):
+            desk.set_public(conn, pid, True, NOW)
+        assert db.get_pick(conn, pid)["publish_backfill"] == 0
+
+
+def test_http_backfill_toggle_and_delete_refresh_the_public_export(server, tmp_path) -> None:
+    app, base = server
+    past = db.iso(db.utcnow() - timedelta(days=3))
+    form = {"sport": "NBA", "bet_type": "straight", "pick": "Knicks -3.5", "book": "FanDuel",
+            "odds": "-110", "units": 1, "starts_at": past, "tier": "free", "result": "win"}
+    status, out = _post(f"{base}/api/picks/manual", form)
+    assert status == 200 and not out["pick"]["publish_backfill"]
+    pid = out["pick"]["pick_id"]
+    public = tmp_path / "public" / "data.json"
+    assert pid not in public.read_text(encoding="utf-8")
+
+    status, out = _post(f"{base}/api/picks/{pid}/public", {"publish": True})
+    assert status == 200 and out["pick"]["publish_backfill"]
+    assert json.loads(public.read_text(encoding="utf-8"))["settled"][0]["id"] == pid
+
+    status, out = _post(f"{base}/api/picks/{pid}/delete", {})
+    assert status == 400 and "confirm" in out["error"]
+    assert pid in public.read_text(encoding="utf-8")
+    status, out = _post(f"{base}/api/picks/{pid}/delete", {"confirm": True})
+    assert status == 200 and out["pick"]["deleted"]
+    assert pid not in public.read_text(encoding="utf-8")
+    status, out = _post(f"{base}/api/picks/{pid}/delete", {"confirm": True})
+    assert status == 404
+
+    live = {**form, "starts_at": db.iso(db.utcnow() + timedelta(hours=2))}
+    live.pop("result")
+    status, out = _post(f"{base}/api/picks/manual", live)
+    status, out = _post(f"{base}/api/picks/{out['pick']['pick_id']}/delete", {"confirm": True})
+    assert status == 409 and "only backfills" in out["error"]

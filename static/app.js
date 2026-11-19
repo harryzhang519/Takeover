@@ -168,8 +168,45 @@ function details(v) {
     ${v.signed ? `<div class="d-actions">${tierChip(v.tier)}${move}${undo}
       ${v.tier_locked ? '<span class="closed">Game started: card, units and sign-off locked</span>' : ""}</div>` : ""}
     ${v.gradable ? gradeButtons(v) : ""}
+    ${backfillControls(v)}
     ${v.post ? postBlock(v) : ""}
   </div>`;
+}
+
+// Backfilled manual plays only: the public-site switch and Delete (nothing else can be deleted).
+function backfillControls(v) {
+  if (!(v.source === "manual" && v.backfilled)) return "";
+  return `<div class="backfill" role="group" aria-label="Backfill ${esc(v.label)}">
+    <label class="bf-public"><input type="checkbox" data-public="${esc(v.pick_id)}" ${v.publish_backfill ? "checked" : ""}>
+      Include on public site (labeled as Backfilled)</label>
+    <button type="button" class="btn btn-mini btn-decline" data-delete="${esc(v.pick_id)}">Delete backfill</button>
+  </div>`;
+}
+
+async function setPublic(id, publish, box) {
+  const v = findPick(id);
+  try {
+    await api(`/api/picks/${encodeURIComponent(id)}/public`, { method: "POST", body: { publish } });
+    toast(`${v?.label || "Backfill"} is ${publish ? "on the public site, labeled Backfilled" : "desk only now"}.`);
+    await refreshAll();
+  } catch (e) {
+    box.checked = !publish;
+    toast(`Not changed: ${e.message}`, true);
+  }
+}
+
+async function deleteBackfill(id) {
+  const v = findPick(id);
+  if (state.busy || !v) return;
+  if (!confirm(`Delete the backfilled ${v.label}? It comes off the ledger, its stats`
+    + `${v.publish_backfill ? " and the public site" : ""}. This can't be undone.`)) return;
+  state.busy = true;
+  try {
+    await api(`/api/picks/${encodeURIComponent(id)}/delete`, { method: "POST", body: { confirm: true } });
+    state.open.delete(id);
+    toast(`Deleted the backfilled ${v.label}.`);
+    await refreshAll();
+  } catch (e) { toast(`Not deleted: ${e.message}`, true); } finally { state.busy = false; }
 }
 
 function gradeButtons(v) {
@@ -228,7 +265,8 @@ function allSlate() {
   return (state.slate?.sports || []).flatMap((sp) => [...sp.games, ...sp.props]);
 }
 const findPick = (id) => allSlate().find((v) => v.pick_id === id)
-  || (state.tracker?.open || []).find((v) => v.pick_id === id) || null;
+  || (state.tracker?.open || []).find((v) => v.pick_id === id)
+  || (state.tracker?.settled || []).find((v) => v.pick_id === id) || null;
 
 // Highest edge first; picks without a model edge (manual plays) after them, then by start time.
 const byEdge = (a, b) => ((edge(b) ?? -Infinity) - (edge(a) ?? -Infinity))
@@ -372,7 +410,7 @@ function histItem(v, badgeKey = v.result) {
   return `<li title="${esc(v.pick_id)}">${badge(badgeKey)}
     <div><div class="h-label">${esc(v.label)}</div>
       <div class="h-meta">${tierChip(v.tier)}${own} ${v.league} ${odds(v.offered_american)} ${units(v.units)} ${when ? new Date(when).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}${v.clv_percent != null ? ` <span class="${tone(v.clv_percent)}">CLV ${signed(v.clv_percent, 2, "%")}</span>` : ""}</div>
-      ${v.gradable && badgeKey === "UNSETTLED" ? gradeButtons(v) : ""}</div>
+      ${v.gradable && badgeKey === "UNSETTLED" ? gradeButtons(v) : ""}${backfillControls(v)}</div>
     <div class="h-net">${net}</div></li>`;
 }
 
@@ -593,6 +631,8 @@ function wire() {
   sports.addEventListener("click", (e) => {
     const g = e.target.closest("button[data-grade]");
     if (g) { gradePick(g.dataset.id, g.dataset.grade); return; }
+    const del = e.target.closest("button[data-delete]");
+    if (del) { deleteBackfill(del.dataset.delete); return; }
     const pb = e.target.closest("button[data-post]");
     if (pb) { postAction(pb.closest(".row").dataset.id, pb.dataset.post, pb); return; }
     const btn = e.target.closest("button[data-act]");
@@ -606,6 +646,7 @@ function wire() {
   });
   sports.addEventListener("change", (e) => {
     if (e.target.classList.contains("r-units")) saveUnits(e.target);
+    if (e.target.dataset.public) setPublic(e.target.dataset.public, e.target.checked, e.target);
   });
   sports.addEventListener("input", (e) => {
     if (e.target.classList.contains("post-edit")) state.draft = e.target.value;
@@ -628,8 +669,13 @@ function wire() {
     const r = e.target.closest(".row");
     if (r) focusRow(rows().indexOf(r), false);
   });
-  for (const id of ["open-list", "declined-list"]) {
+  for (const id of ["open-list", "declined-list", "settled-list"]) {
+    $(id).addEventListener("change", (e) => {
+      if (e.target.dataset.public) setPublic(e.target.dataset.public, e.target.checked, e.target);
+    });
     $(id).addEventListener("click", (e) => {
+      const del = e.target.closest("button[data-delete]");
+      if (del) { deleteBackfill(del.dataset.delete); return; }
       const g = e.target.closest("button[data-grade]");
       if (g) { gradePick(g.dataset.id, g.dataset.grade); return; }
       const btn = e.target.closest("button[data-act='undo']");

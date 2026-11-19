@@ -14,6 +14,8 @@ refuse:
     manual       Captain HZ logs his own straight bet or parlay (signed off on entry)
     grade        settle a manual pick Win / Loss / Push / Void (pipeline picks settle
                  from final scores)
+    public       switch a backfilled manual play on or off the public site
+    delete       remove a mistaken backfilled manual play (nothing else can be deleted)
     tracker      official picks only: APPROVED *and* signed off by Captain HZ
     discord      free and premium cards of signed-off open picks, written to OUTBOX
 
@@ -357,6 +359,28 @@ def add_manual(conn: sqlite3.Connection, origin: str, form: dict[str, Any],
     except ValueError as exc:
         raise DeskError(str(exc), 400) from exc
     return with_post(pick_view(p, now))
+
+
+def set_public(conn: sqlite3.Connection, pick_id: str, publish: Any,
+               now: datetime | None = None) -> dict[str, Any]:
+    """Switch a backfilled manual play on or off the public site."""
+    _require(conn, pick_id)
+    try:
+        p = mp.set_publish_backfill(conn, pick_id, _flag(publish))
+    except ValueError as exc:
+        raise DeskError(str(exc)) from exc
+    return pick_view(p, now)
+
+
+def delete_backfill(conn: sqlite3.Connection, pick_id: str,
+                    now: datetime | None = None) -> dict[str, Any]:
+    """Delete a mistaken backfilled manual play; returns its last view with ``deleted``."""
+    _require(conn, pick_id)
+    try:
+        p = mp.delete_backfill(conn, pick_id)
+    except ValueError as exc:
+        raise DeskError(str(exc)) from exc
+    return {**pick_view(p, now), "deleted": True}
 
 
 def grade(conn: sqlite3.Connection, pick_id: str, result: Any,

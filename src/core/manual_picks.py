@@ -21,6 +21,11 @@ punch time. AI pipeline picks have no backfill: their sign-off closes at game
 time, and the public export re-checks ``signoff_at < commence_time`` for every
 pick that isn't an opted-in backfill.
 
+A backfill is the only pick that can be deleted (``delete_backfill``), to fix
+a mistaken entry, and the only one whose public-site opt-in can change after
+it is logged (``set_publish_backfill``). Every pick logged before its game, AI
+desk or manual, stays in the ledger for good.
+
 The pipeline's jobs (closing lines, auto-grading, dispatch) skip manual picks
 (database.PIPELINE_SQL), so they have no CLV and Captain HZ grades them on the
 desk with ``settle_manual_pick``: Win, Loss, Push or Void.
@@ -186,3 +191,39 @@ def settle_manual_pick(conn: sqlite3.Connection, pick_id: str, result: Any,
         raise ValueError(reason)
     Ledger(conn, p["origin"]).settle_position(pick_id, RESULTS[shown], now)
     return db.get_pick(conn, pick_id)  # type: ignore[return-value]
+
+
+def _backfill(conn: sqlite3.Connection, pick_id: str, what: str) -> dict[str, Any]:
+    p = db.get_pick(conn, pick_id)
+    if p is None:
+        raise KeyError(f"unknown pick {pick_id}")
+    if not (is_manual(p) and is_backfilled(p)):
+        raise ValueError(f"{pick_id} isn't a backfilled manual play; only backfills can be {what}")
+    return p
+
+
+def set_publish_backfill(conn: sqlite3.Connection, pick_id: str, publish: bool) -> dict[str, Any]:
+    """Switch a backfilled manual play on or off the public site (labeled Backfilled there)."""
+    _backfill(conn, pick_id, "moved on or off the public site")
+    db.update_pick(conn, pick_id, publish_backfill=int(bool(publish)))
+    return db.get_pick(conn, pick_id)  # type: ignore[return-value]
+
+
+def delete_backfill(conn: sqlite3.Connection, pick_id: str) -> dict[str, Any]:
+    """Delete a mistaken backfilled manual play; returns the row as it was.
+
+    The bankroll is derived from the ledger rows, so removing the row removes
+    its stake and result; the append-only journal gets a ``BACKFILL_DELETED``
+    row that reverses its cash effect, so the audit trail still adds up.
+    """
+    p = _backfill(conn, pick_id, "deleted")
+    ledger = Ledger(conn, p["origin"])
+    settled = p["result"] != "UNSETTLED"
+    committed = p["hitl_status"] == HITL_APPROVED
+    reversal = (-float(p["net_units"] or 0.0) if settled
+                else float(p["kelly_units"] or 0.0) if committed else 0.0)
+    with conn:
+        conn.execute("DELETE FROM rule_violations WHERE pick_id = ?", (pick_id,))
+        conn.execute("DELETE FROM ledger_picks WHERE pick_id = ?", (pick_id,))
+    ledger._journal(pick_id, "BACKFILL_DELETED", reversal)
+    return p

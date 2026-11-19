@@ -30,7 +30,7 @@ The exporter applies the same rule again as a hard filter. Any older row signed 
 - it carries `"backfilled": true`, and its `posted_at` is the real time he logged it, after `starts_at`;
 - the site labels it **BACKFILLED** instead of a punch time, so every punch time on the site is still a pre-game one.
 
-Backfills he leaves unticked stay on the desk. AI desk picks can never be backfilled: the exception requires `source = manual`.
+Backfills he leaves unticked stay on the desk. He can switch a backfill on or off the public site later, or delete a mistaken one, and either rewrites the file. AI desk picks can never be backfilled: the exception requires `source = manual`.
 
 ### The schema guard
 

@@ -20,6 +20,9 @@ API (JSON):
     POST /api/picks/{id}/units        {"units": 1.5} resizes an open pick (locks at game time)
     POST /api/picks/{id}/grade        {"result": "win" | "loss" | "push" | "void"} grades a
                                       manual pick (Void any time, the rest once it has started)
+    POST /api/picks/{id}/public       {"publish": true | false} puts a backfilled manual play on or
+                                      off the public site
+    POST /api/picks/{id}/delete       {"confirm": true} deletes a backfilled manual play (only those)
     POST /api/picks/manual            logs Captain HZ's own straight bet or parlay, signed off:
                                       {"sport", "bet_type", "pick", "book", "odds", "units",
                                        "starts_at" (UTC ISO), "tier", "writeup"?, "event"?}
@@ -73,7 +76,8 @@ LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "[::1]"})
 MAX_BODY = 16 * 1024
 SCHEDULE_HOUR, SCHEDULE_MINUTE = 9, 0
 PICK_ACTION = re.compile(
-    r"^/api/picks/(PK-[0-9a-f]{6,40})/(approve|decline|undo|writeup|tier|units|grade)$")
+    r"^/api/picks/(PK-[0-9a-f]{6,40})/"
+    r"(approve|decline|undo|writeup|tier|units|grade|public|delete)$")
 
 
 # ==========================================================================
@@ -216,6 +220,12 @@ class DeskApp:
                     view = desk.change_units(conn, pick_id, body.get("units"))
                 elif action == "grade":
                     view = desk.grade(conn, pick_id, body.get("result"))
+                elif action == "public":
+                    view = desk.set_public(conn, pick_id, body.get("publish"))
+                elif action == "delete":
+                    if body.get("confirm") is not True:
+                        raise HttpError(400, 'send {"confirm": true} to delete a backfill')
+                    view = desk.delete_backfill(conn, pick_id)
                 else:
                     view = {"decline": desk.decline, "undo": desk.undo}[action](conn, pick_id)
             finally:

@@ -71,6 +71,8 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
      - The ledger stores `backfilled = 1`, and `publish_backfill = 1` when you tick the box. The sign-off time is when you logged it, never a made-up pre-game time.
      - A backfilled play never goes on a Discord card or today's free plays. Its units, card and sign-off are locked from the start, because its game has started.
      - It always counts in the desk's own Verified Ledger. It reaches the public record only when you ticked the box, and only once it's graded, labeled **BACKFILLED** instead of a punch time. Left unticked, it stays on your desk.
+     - **Changing your mind:** a backfill's expanded row (or its line in **Open official plays** / **Settled**) has the same **Include on public site** checkbox, and switching it rewrites `public_export/data.json`.
+     - **Deleting a mistake:** **Delete backfill** (after a confirmation) removes the play from the ledger, its stats and, if it was published, the public export. Only backfills can be deleted. Every pick logged before its game, AI desk or manual, stays for good. The bankroll journal keeps a `BACKFILL_DELETED` row that reverses the play's cash effect.
    - **What's different from desk picks:** no model price, no EV, no closing line (CLV stays empty) and none of the AI desk's mandates, only the 10.00u cap. The stake still counts against the bankroll. The ledger stores `source = manual` and `bet_type = straight | parlay`; desk picks are `pipeline` / `straight`.
    - **Units, card and undo** work the same as on desk picks and lock at game time. Undo keeps your write-up.
    - **Grading:** **Settle final scores** never touches manual picks. Grade them yourself with **Win**, **Loss**, **Push** or **Void**, on the expanded row or in **Open official plays**. Win, Loss and Push open once the game has started; **Void** works any time, for a game that's called off. A graded pick is part of the record and can't be undone.
@@ -143,6 +145,8 @@ Every LIVE change (sign-off, card switch, units edit, manual pick, grade, declin
 | POST | `/api/picks/{id}/undo` | APPROVED or DECLINED back to PENDING_CAPTAIN_HZ (open picks only) |
 | POST | `/api/picks/{id}/units` | `{"units": 1.5}` resizes an open pick (refused once the game starts) |
 | POST | `/api/picks/{id}/grade` | `{"result": "win" \| "loss" \| "push" \| "void"}` grades a manual pick (Void any time, the rest once it has started) |
+| POST | `/api/picks/{id}/public` | `{"publish": true \| false}` puts a backfilled manual play on or off the public site |
+| POST | `/api/picks/{id}/delete` | `{"confirm": true}` deletes a backfilled manual play (refused for every other pick) |
 | POST | `/api/picks/manual` | Logs a manual pick, signed off: `{"sport", "bet_type", "pick", "book", "odds", "units", "starts_at" (UTC ISO), "tier", "writeup"?, "event"?}`. A past `starts_at` makes it a backfill and also takes `"result"` (win / loss / push / void) and `"publish"` (true to show it on the public site) |
 | POST | `/api/picks/{id}/writeup` | `{"text": "..."}` saves your edit, `{"regenerate": true}` writes a fresh one (approved picks only) |
 | POST | `/api/picks/approve-all` | Sign off every qualified unsigned pick (`{"tier": ...}` optional, default free) |
