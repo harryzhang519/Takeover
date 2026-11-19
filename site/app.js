@@ -238,7 +238,9 @@ function row(p) {
     <td class="num c-units">${units(p.units)}</td>
     <td class="num c-net ${tone(p.net_units)}">${sign(p.net_units, 2, "u")}</td>
     <td class="num c-clv ${tone(p.clv_percent)}"><span class="lbl">CLV </span>${sign(p.clv_percent, 2, "%")}</td>
-    <td class="c-in"><span class="lbl">In </span><time datetime="${esc(p.posted_at)}">${esc(F_STAMP.format(new Date(p.posted_at)))}</time></td>
+    <td class="c-in">${p.backfilled
+      ? '<span class="bf" title="Logged after the game started, so it has no pre-game punch time">Backfilled</span>'
+      : `<span class="lbl">In </span><time datetime="${esc(p.posted_at)}">${esc(F_STAMP.format(new Date(p.posted_at)))}</time>`}</td>
     <td class="c-game"><span class="lbl">Game </span><time datetime="${esc(p.starts_at)}">${esc(F_STAMP.format(new Date(p.starts_at)))}</time></td>
   </tr>`;
 }
@@ -291,7 +293,7 @@ async function load() {
     const res = await fetch(dataUrl(), { cache: "no-store" });
     if (!res.ok) throw new Error(`${res.status}`);
     const doc = await res.json();
-    if (![1, 2].includes(doc.schema_version)) throw new Error("unknown schema");
+    if (![1, 2, 3].includes(doc.schema_version)) throw new Error("unknown schema");
     state.doc = doc;
     renderAll(doc);
   } catch {

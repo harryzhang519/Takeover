@@ -25,6 +25,13 @@ A pick is public only if Captain HZ signed it off **strictly before its game sta
 
 The exporter applies the same rule again as a hard filter. Any older row signed off after its start is left out of the free card, the settled list and every stat.
 
+**The one exception: backfilled manual plays.** Captain HZ can log a manual play after its game started (see [web-desk.md](web-desk.md)). Such a play is `backfilled` and is public only when he ticked **Include on public site**:
+- it appears only in the settled record and its stats, never in today's free plays;
+- it carries `"backfilled": true`, and its `posted_at` is the real time he logged it, after `starts_at`;
+- the site labels it **BACKFILLED** instead of a punch time, so every punch time on the site is still a pre-game one.
+
+Backfills he leaves unticked stay on the desk. AI desk picks can never be backfilled: the exception requires `source = manual`.
+
 ### The schema guard
 
 Every pick is rebuilt field by field from a whitelist. The whole document is then validated against [`schemas/public_export_schema.json`](../schemas/public_export_schema.json) before it's written:
@@ -52,15 +59,15 @@ The export only happens against the real ledger (`data/takeover.db`). A desk or 
 
 `public_export/` is git-ignored. Publishing it is the deploy step's job, not a commit. The public site that reads it is described in [public-site.md](public-site.md).
 
-## Schema, version 2
+## Schema, version 3
 
-Version 2 added `source` and `bet_type` to every pick and lets `event` be null (a manual play logged without a game). The public site reads version 1 and 2.
+Version 2 added `source` and `bet_type` to every pick and lets `event` be null (a manual play logged without a game). Version 3 added `backfilled`. The public site reads versions 1 to 3.
 
 Times are UTC ISO-8601 with `Z`. Units are rounded to 2 decimals.
 
 ```jsonc
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "generated_at": "2026-11-19T19:08:15Z",
   "brand": {
     "name": "Breeze Bets",
@@ -100,7 +107,8 @@ Times are UTC ISO-8601 with `Z`. Units are rounded to 2 decimals.
 | `odds_decimal` | `1.98` | |
 | `units` | `1.03` | Stake in units |
 | `starts_at` | `"2026-11-20T01:10:00Z"` | Game time |
-| `posted_at` | `"2026-11-19T16:34:05Z"` | Captain HZ's sign-off; always before `starts_at` |
+| `posted_at` | `"2026-11-19T16:34:05Z"` | Captain HZ's sign-off; before `starts_at`, except on a backfilled play |
+| `backfilled` | `false` | `true` only on a backfilled manual play he opted into the public record; always `false` in today's free plays |
 | `writeup` | `"The Knicks have…"` | The Discord write-up without `@everyone`; null if none |
 
 **Settled pick:** the same fields as a free play, without `writeup`, with `tier` set to `free` or `premium`, plus:

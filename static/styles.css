@@ -253,6 +253,12 @@ kbd {
 }
 .m-seg label + label { border-left: 0; }
 .m-seg label:has(input:checked) { border-color: var(--accent-kelly); background: rgba(22, 163, 74, .18); }
+.m-back { border: 1px dashed var(--status-void); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+.m-back[hidden] { display: none; }
+.m-back-note { margin: 0; color: var(--status-void); font-size: 13px; }
+.m-back-note b { font-weight: 700; }
+.m-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-crisp-white); cursor: pointer; }
+.m-check input { width: 16px; height: 16px; accent-color: var(--accent-kelly); }
 .m-error { margin: 12px 0 0; color: var(--status-loss); font-size: 13.5px; }
 .m-act { display: flex; justify-content: flex-end; margin-top: 16px; }
 

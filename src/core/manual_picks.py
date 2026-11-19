@@ -9,9 +9,17 @@ cards and the public export treat it the same way:
     market    'manual'; the pick / legs description is the selection
 
 Logging one is Captain HZ's sign-off: it is stored APPROVED and signed off at
-the moment it's added, on the card he picks. So the same pre-game rule holds:
-a play can't be added once its game (a parlay's earliest leg) has started, and
-the public export still re-checks ``signoff_at < commence_time``.
+the moment it's added, on the card he picks.
+
+Backfill: a manual play whose game (a parlay's earliest leg) has already
+started can still be logged, for the record of plays made before the desk
+existed or logged late. It is stored ``backfilled = 1`` and can be graded in
+the same step (``result``). It never goes on a Discord card or the public free
+card, and it reaches the public record only when Captain HZ opts it in
+(``publish_backfill = 1``), labelled BACKFILLED there instead of a pre-game
+punch time. AI pipeline picks have no backfill: their sign-off closes at game
+time, and the public export re-checks ``signoff_at < commence_time`` for every
+pick that isn't an opted-in backfill.
 
 The pipeline's jobs (closing lines, auto-grading, dispatch) skip manual picks
 (database.PIPELINE_SQL), so they have no CLV and Captain HZ grades them on the
@@ -84,11 +92,15 @@ def parse_start(value: Any) -> datetime:
 def create_manual_pick(conn: sqlite3.Connection, *, origin: str, sport: Any, bet_type: Any,
                        description: Any, book: Any, american: Any, units: Any, starts_at: Any,
                        tier: Any = None, writeup: Any = None, event: Any = None,
+                       result: Any = None, publish_backfill: bool = False,
                        now: datetime | None = None) -> dict[str, Any]:
     """Log and sign off one of Captain HZ's own plays; returns the ledger row.
 
-    Raises ValueError for a bad field or a game that has already started, and
-    MandateViolation / InsufficientBankroll (both ValueErrors) for the stake.
+    A start time at or before ``now`` makes it a backfilled play: ``result``
+    (win / loss / push / void, optional) grades it on the spot, and
+    ``publish_backfill`` opts it into the public record. Raises ValueError for a
+    bad field (or a result on a game that hasn't started), and MandateViolation /
+    InsufficientBankroll (both ValueErrors) for the stake.
     """
     now = now or db.utcnow()
     sport = _text(sport, "sport", 12)
@@ -105,9 +117,12 @@ def create_manual_pick(conn: sqlite3.Connection, *, origin: str, sport: Any, bet
     if stake > MAX_MANUAL_UNITS:
         raise ValueError(f"units can be at most {MAX_MANUAL_UNITS:.0f} on a manual play")
     start = parse_start(starts_at)
-    if start <= now:
-        raise ValueError("that game has already started; a play can't be signed off once its "
-                         "game (a parlay's earliest leg) has started")
+    backfilled = start <= now
+    shown = str(result or "").strip().upper() or None
+    if shown is not None and shown not in RESULTS:
+        raise ValueError("result must be win, loss, push or void")
+    if shown is not None and not backfilled:
+        raise ValueError("a result can only be logged for a game that has already started")
     card = normalize_tier(tier)
     note = (writeup or "").strip() if isinstance(writeup, str) else ""
     if len(note) > MAX_WRITEUP:
@@ -125,11 +140,21 @@ def create_manual_pick(conn: sqlite3.Connection, *, origin: str, sport: Any, bet
         "source": db.SOURCE_MANUAL, "bet_type": kind,
         "signoff_by": OPERATOR, "signoff_at": ts, "tier": card, "tier_set_at": ts,
         "discord_writeup": note or None, "writeup_source": "edited" if note else None,
+        "backfilled": int(backfilled), "publish_backfill": int(backfilled and bool(publish_backfill)),
     }
+    if backfilled:
+        row["hitl_reason"] = f"Manual {BET_LABELS[kind].lower()} backfilled by {OPERATOR} {ts}"
     row["signoff_hash"] = signoff_hash(row)
-    if not Ledger(conn, origin).record_position(row):
+    ledger = Ledger(conn, origin)
+    if not ledger.record_position(row):
         raise ValueError(f"{pick_id} already exists; try again")
+    if shown is not None:
+        ledger.settle_position(pick_id, RESULTS[shown], now)
     return db.get_pick(conn, pick_id)  # type: ignore[return-value]
+
+
+def is_backfilled(p: dict[str, Any]) -> bool:
+    return bool(p.get("backfilled"))
 
 
 def settle_reason(p: dict[str, Any], result: str, now: datetime | None = None) -> str | None:

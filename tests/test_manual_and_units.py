@@ -207,11 +207,94 @@ def test_manual_validation(conn, field, value, message) -> None:
     assert db.count_picks(conn) == 0
 
 
-def test_manual_refused_once_the_game_has_started(conn) -> None:
-    for hours in (0, -1):
-        with pytest.raises(desk.DeskError, match="already started"):
-            _manual(conn, hours=hours)
+# ==========================================================================
+# Backfilled manual plays (logged after their start)
+# ==========================================================================
+def test_past_manual_pick_is_backfilled_and_graded_in_one_step(conn) -> None:
+    v = _manual(conn, hours=-20, result="win", bet_type="parlay", pick="A ML + B ML", odds="+250")
+    row = db.get_pick(conn, v["pick_id"])
+    assert row["backfilled"] == 1 and row["publish_backfill"] == 0
+    assert row["result"] == "WIN" and row["net_units"] == 3.75 and row["settled_at"] == db.iso(NOW)
+    assert row["signoff_at"] == db.iso(NOW) > row["commence_time"]   # honest: logged now
+    assert "backfilled by Captain HZ" in row["hitl_reason"]
+    assert v["backfilled"] and not v["publish_backfill"] and "desk only" in v["reason"]
+    led = Ledger(conn, LIVE)
+    assert _journal(led, v["pick_id"]) == 3.75             # -1.5 committed, +5.25 paid out
+    tr = desk.tracker(conn, LIVE, NOW)                       # it counts in the local stats
+    assert tr["summary"]["picks"] == 1 and tr["by_bet_type"]["parlay"]["net_units"] == 3.75
+
+
+def test_backfill_at_exactly_game_time_counts_as_past(conn) -> None:
+    v = _manual(conn, hours=0, result="push")
+    assert v["backfilled"] and v["result"] == "PUSH"
+
+
+def test_backfill_without_a_result_stays_open_to_grade_later(conn) -> None:
+    v = _manual(conn, hours=-1)
+    assert v["result"] == "UNSETTLED" and v["gradable"] and v["units_locked"] and v["tier_locked"]
+    assert v["pick_id"] not in desk.discord_drop(conn, LIVE, NOW, "FREE")   # never a pre-game post
+    assert "Celtics -3.5" not in desk.discord_drop(conn, LIVE, NOW, "FREE")
+    with pytest.raises(desk.DeskError, match="has started"):
+        desk.undo(conn, v["pick_id"], NOW)
+    g = desk.grade(conn, v["pick_id"], "loss", NOW)
+    assert g["result"] == "LOSS" and g["net_units"] == -1.5
+
+
+def test_result_only_for_a_game_that_has_started(conn) -> None:
+    with pytest.raises(desk.DeskError, match="already started") as exc:
+        _manual(conn, hours=2, result="win")
+    assert exc.value.status == 400
+    with pytest.raises(desk.DeskError, match="win, loss, push or void"):
+        _manual(conn, hours=-2, result="half-win")
     assert db.count_picks(conn) == 0
+
+
+def test_future_manual_pick_is_never_backfilled_even_if_publish_is_sent(conn) -> None:
+    v = _manual(conn, publish="on")
+    row = db.get_pick(conn, v["pick_id"])
+    assert row["backfilled"] == 0 and row["publish_backfill"] == 0
+
+
+def test_export_includes_only_opted_in_backfills_with_the_flag(conn) -> None:
+    shown = _manual(conn, hours=-30, result="win", publish="on", pick="Shown ML")
+    hidden = _manual(conn, hours=-30, result="loss", pick="Hidden ML")
+    hidden_open = _manual(conn, hours=-1, pick="Hidden open ML")
+    shown_open = _manual(conn, hours=-1, publish=True, pick="Shown open ML")
+    live = _manual(conn, hours=3, pick="Live ML")
+    doc = pe.build_public_export(conn, NOW)
+    text = json.dumps(doc)
+    for v in (hidden, hidden_open):
+        assert v["pick_id"] not in text and "Hidden" not in text
+    assert shown_open["pick_id"] not in text                 # open backfills never go on the card
+    (settled,) = doc["settled"]
+    assert settled["id"] == shown["pick_id"] and settled["backfilled"] is True
+    assert settled["posted_at"] > settled["starts_at"]       # the real logging time, not a fake one
+    assert [p["id"] for p in doc["free_card"]["plays"]] == [live["pick_id"]]
+    assert doc["free_card"]["plays"][0]["backfilled"] is False
+    assert doc["record"]["overall"]["picks"] == 1 and doc["record"]["overall"]["record"] == "1-0-0"
+    assert validate(doc, load_schema(pe.SCHEMA_PATH))[0] == []
+    assert not _keys(doc) & (PRIVATE_FIELDS | {"publish_backfill"})
+    # the desk's own stats keep everything
+    assert desk.tracker(conn, LIVE, NOW)["summary"]["picks"] == 2
+
+
+def test_schema_refuses_a_backfilled_free_play() -> None:
+    schema = load_schema(pe.SCHEMA_PATH)["definitions"]["free_play"]["properties"]["backfilled"]
+    assert schema == {"type": "boolean", "enum": [False]}
+
+
+def test_only_manual_backfills_bypass_the_pre_game_filter(conn) -> None:
+    """A pipeline pick signed after its start stays out even with the backfill flags forced on."""
+    _record(conn, _pick("PK-e00000000001"))
+    desk.approve(conn, "PK-e00000000001", NOW)
+    db.update_pick(conn, "PK-e00000000001", backfilled=1, publish_backfill=1,
+                   signoff_at=db.iso(NOW + timedelta(hours=4)))
+    Ledger(conn, LIVE).settle_position("PK-e00000000001", "WIN", NOW + timedelta(hours=5))
+    assert "PK-e00000000001" not in json.dumps(pe.build_public_export(conn, NOW + timedelta(hours=6)))
+    # and a manual row signed after start without the backfill flag stays out too
+    v = _manual(conn)
+    db.update_pick(conn, v["pick_id"], signoff_at=db.iso(NOW + timedelta(hours=4)))
+    assert v["pick_id"] not in json.dumps(pe.build_public_export(conn, NOW))
 
 
 def test_manual_stake_is_committed_against_the_bankroll(conn) -> None:
@@ -232,7 +315,8 @@ def test_manual_plays_reach_the_public_export_with_source_and_bet_type(conn) -> 
     assert plays[parlay["pick_id"]]["market"] == "Parlay"
     assert plays[parlay["pick_id"]]["event"] is None and plays[parlay["pick_id"]]["pick"] == \
         "Celtics ML + Over 221.5"
-    assert doc["schema_version"] == 2
+    assert doc["schema_version"] == 3
+    assert plays[parlay["pick_id"]]["backfilled"] is False
     assert validate(doc, load_schema(pe.SCHEMA_PATH))[0] == []
     assert not _keys(doc) & PRIVATE_FIELDS
     # a pipeline pick in the same export says where it came from too
@@ -399,7 +483,16 @@ def test_http_manual_units_and_grade(server, tmp_path) -> None:
     status, out = _post(f"{base}/api/picks/{pid}/grade", {"result": "void"})
     assert status == 200 and out["pick"]["result"] == "CANCELLED"
 
-    status, out = _post(f"{base}/api/picks/manual", {**form, "starts_at": db.iso(db.utcnow())})
-    assert status == 400 and "already started" in out["error"]
+    past = db.iso(db.utcnow() - timedelta(days=2))
+    status, out = _post(f"{base}/api/picks/manual",
+                        {**form, "starts_at": past, "result": "loss", "publish": "on"})
+    assert status == 200 and out["pick"]["backfilled"] and out["pick"]["result"] == "LOSS"
+    public = json.loads((tmp_path / "public" / "data.json").read_text(encoding="utf-8"))
+    assert [(p["id"], p["backfilled"]) for p in public["settled"]] == [
+        (out["pick"]["pick_id"], True), (pid, False)]
+    status, out = _post(f"{base}/api/picks/manual", {**form, "starts_at": past, "result": "win"})
+    assert status == 200 and not out["pick"]["publish_backfill"]
+    public = json.loads((tmp_path / "public" / "data.json").read_text(encoding="utf-8"))
+    assert out["pick"]["pick_id"] not in json.dumps(public)
     status, out = _post(f"{base}/api/picks/{pid}/units", {"units": "lots"})
     assert status == 400 and "must be a number" in out["error"]

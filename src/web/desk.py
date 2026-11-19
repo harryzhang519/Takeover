@@ -141,6 +141,9 @@ def plain_reason(p: dict[str, Any], a: dict[str, Any] | None = None) -> str:
     """One plain-English line for the desk row; the math stays in the expanded details."""
     if mp.is_manual(p):
         kind = mp.BET_LABELS.get(p.get("bet_type") or "", "Straight").lower()
+        if mp.is_backfilled(p):
+            where = "on the public site as Backfilled" if p.get("publish_backfill") else "desk only"
+            return f"Your own {kind}, backfilled after the start ({where})."
         return f"Your own {kind}, logged on the desk. No model price, no CLV."
     a = _analysis(p) if a is None else a
     dec = float(p.get("offered_decimal") or 0.0)
@@ -211,6 +214,7 @@ def pick_view(p: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
         "tier": effective_tier(p),
         "tier_locked": effective_tier(p) is not None and tier_locked_reason(p, now) is not None,
         "units_locked": units_locked_reason(p, now) is not None,
+        "backfilled": mp.is_backfilled(p), "publish_backfill": bool(p.get("publish_backfill")),
         "gradable": mp.is_manual(p) and official and p.get("result") == "UNSETTLED",
     }
 
@@ -333,6 +337,11 @@ def change_units(conn: sqlite3.Connection, pick_id: str, units: Any,
     return with_post(pick_view(p, now))
 
 
+def _flag(value: Any) -> bool:
+    """A JSON true or an HTML checkbox's 'on'."""
+    return value is True or str(value).strip().lower() in ("on", "true", "1", "yes")
+
+
 def add_manual(conn: sqlite3.Connection, origin: str, form: dict[str, Any],
                now: datetime | None = None) -> dict[str, Any]:
     """Log Captain HZ's own straight bet or parlay, signed off on entry (src/core/manual_picks.py)."""
@@ -342,7 +351,9 @@ def add_manual(conn: sqlite3.Connection, origin: str, form: dict[str, Any],
             conn, origin=origin, sport=form.get("sport"), bet_type=form.get("bet_type"),
             description=form.get("pick"), book=form.get("book"), american=form.get("odds"),
             units=form.get("units"), starts_at=form.get("starts_at"), tier=form.get("tier"),
-            writeup=form.get("writeup"), event=form.get("event"), now=now)
+            writeup=form.get("writeup"), event=form.get("event"),
+            result=form.get("result") or None, publish_backfill=_flag(form.get("publish")),
+            now=now)
     except ValueError as exc:
         raise DeskError(str(exc), 400) from exc
     return with_post(pick_view(p, now))
@@ -520,7 +531,7 @@ def discord_drop(conn: sqlite3.Connection, origin: str, now: datetime | None = N
                                 f"AND commence_time >= ?", (origin, since))
     views = []
     for r in rows:
-        if effective_tier(r) != tier:
+        if effective_tier(r) != tier or mp.is_backfilled(r):
             continue
         v = pick_view(r, now)
         if not v["writeup"] and not mp.is_manual(r):

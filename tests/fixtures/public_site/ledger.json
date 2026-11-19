@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "generated_at": "2026-11-19T19:08:15Z",
   "brand": {
     "name": "Breeze Bets",
@@ -25,6 +25,7 @@
         "units": 1.03,
         "starts_at": "2026-11-20T01:10:00Z",
         "posted_at": "2026-11-19T16:34:05Z",
+        "backfilled": false,
         "writeup": "The Knicks have the Trail Blazers up next, 4th in net rating, so this is a lookahead spot. The Timberwolves are 2nd in net rating and the Knicks are 10th. Kalshi has the Timberwolves trading at 50 cents. Riding the Timberwolves here."
       }
     ]
@@ -92,6 +93,7 @@
       "units": 2.0,
       "starts_at": "2026-11-18T04:10:00Z",
       "posted_at": "2026-11-17T16:54:18Z",
+      "backfilled": false,
       "result": "LOSS",
       "net_units": -2.0,
       "closing_odds_american": -102,
@@ -114,6 +116,7 @@
       "units": 0.82,
       "starts_at": "2026-11-17T00:10:00Z",
       "posted_at": "2026-11-16T16:18:20Z",
+      "backfilled": false,
       "result": "WIN",
       "net_units": 0.75,
       "closing_odds_american": -107,
@@ -136,6 +139,7 @@
       "units": 0.95,
       "starts_at": "2026-11-15T23:10:00Z",
       "posted_at": "2026-11-15T21:12:57Z",
+      "backfilled": false,
       "result": "WIN",
       "net_units": 0.88,
       "closing_odds_american": -102,
@@ -158,6 +162,7 @@
       "units": 1.95,
       "starts_at": "2026-11-15T01:10:00Z",
       "posted_at": "2026-11-14T22:00:44Z",
+      "backfilled": false,
       "result": "WIN",
       "net_units": 1.81,
       "closing_odds_american": -109,

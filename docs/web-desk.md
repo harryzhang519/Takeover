@@ -66,7 +66,11 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
      - `M` opens **Add manual pick**.
 4. **Manual picks and parlays:** **Add manual pick** (or `M`) logs a play of your own without the AI pipeline: a straight bet or a parlay.
    - **Fields:** sport, bet type (straight or parlay), the pick or the parlay's legs, the game (optional), book, American odds, units (up to 10.00u), the game's start time (a parlay's earliest leg), the card (free or premium) and an optional write-up. ✕ or `Esc` closes the form.
-   - **It's signed off when you log it,** on the card you pick, so it goes straight onto that Discord card and, as a free play, onto the public site. The desk refuses a play whose start time has passed: the same before-the-game rule as every sign-off.
+   - **It's signed off when you log it,** on the card you pick, so it goes straight onto that Discord card and, as a free play, onto the public site.
+   - **Past plays (backfill):** a start time that has already passed is allowed for manual plays only. AI desk picks still can't be signed off, resized or moved once their game starts. The form then shows a **Result** picker (Grade later, Win, Loss, Push, Void) to grade the play as you log it, and an **Include on public site (labeled as Backfilled)** checkbox, off by default.
+     - The ledger stores `backfilled = 1`, and `publish_backfill = 1` when you tick the box. The sign-off time is when you logged it, never a made-up pre-game time.
+     - A backfilled play never goes on a Discord card or today's free plays. Its units, card and sign-off are locked from the start, because its game has started.
+     - It always counts in the desk's own Verified Ledger. It reaches the public record only when you ticked the box, and only once it's graded, labeled **BACKFILLED** instead of a punch time. Left unticked, it stays on your desk.
    - **What's different from desk picks:** no model price, no EV, no closing line (CLV stays empty) and none of the AI desk's mandates, only the 10.00u cap. The stake still counts against the bankroll. The ledger stores `source = manual` and `bet_type = straight | parlay`; desk picks are `pipeline` / `straight`.
    - **Units, card and undo** work the same as on desk picks and lock at game time. Undo keeps your write-up.
    - **Grading:** **Settle final scores** never touches manual picks. Grade them yourself with **Win**, **Loss**, **Push** or **Void**, on the expanded row or in **Open official plays**. Win, Loss and Push open once the game has started; **Void** works any time, for a game that's called off. A graded pick is part of the record and can't be undone.
@@ -139,7 +143,7 @@ Every LIVE change (sign-off, card switch, units edit, manual pick, grade, declin
 | POST | `/api/picks/{id}/undo` | APPROVED or DECLINED back to PENDING_CAPTAIN_HZ (open picks only) |
 | POST | `/api/picks/{id}/units` | `{"units": 1.5}` resizes an open pick (refused once the game starts) |
 | POST | `/api/picks/{id}/grade` | `{"result": "win" \| "loss" \| "push" \| "void"}` grades a manual pick (Void any time, the rest once it has started) |
-| POST | `/api/picks/manual` | Logs a manual pick, signed off: `{"sport", "bet_type", "pick", "book", "odds", "units", "starts_at" (UTC ISO), "tier", "writeup"?, "event"?}` |
+| POST | `/api/picks/manual` | Logs a manual pick, signed off: `{"sport", "bet_type", "pick", "book", "odds", "units", "starts_at" (UTC ISO), "tier", "writeup"?, "event"?}`. A past `starts_at` makes it a backfill and also takes `"result"` (win / loss / push / void) and `"publish"` (true to show it on the public site) |
 | POST | `/api/picks/{id}/writeup` | `{"text": "..."}` saves your edit, `{"regenerate": true}` writes a fresh one (approved picks only) |
 | POST | `/api/picks/approve-all` | Sign off every qualified unsigned pick (`{"tier": ...}` optional, default free) |
 | POST | `/api/scan` | Background stats + scan (`{"mode": "mock"}` optional) |

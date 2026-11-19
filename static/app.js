@@ -189,7 +189,7 @@ function row(v) {
       aria-label="${esc(v.label)}, ${status}">
     <div class="r-main">
       <div class="r-pick">
-        <span class="r-tag">${esc(v.league)} ${esc(v.market_label)}</span>
+        <span class="r-tag">${esc(v.league)} ${esc(v.market_label)}${v.backfilled ? ` · Backfilled${v.publish_backfill ? ", public" : ", desk only"}` : ""}</span>
         <span class="r-label">${esc(v.label)}</span>
         <span class="r-why">${esc(v.reason)}</span>
       </div>
@@ -352,6 +352,7 @@ function renderCurve(points) {
     <polyline class="line" points="${xy}"/></svg>`;
 }
 
+const badgeText = (r) => (r === "CANCELLED" ? "VOID" : r);
 function badge(result) {
   const map = { WIN: ["WIN", "b-win"], LOSS: ["LOSS", "b-loss"], PUSH: ["PUSH", "b-void"],
     CANCELLED: ["VOID", "b-void"], UNSETTLED: ["OPEN", "b-open"], DECLINED: ["PASS", "b-declined"] };
@@ -366,7 +367,8 @@ function histItem(v, badgeKey = v.result) {
          aria-label="Undo ${esc(v.label)}">Undo</button>` : "";
   const net = (v.result === "UNSETTLED" ? `<span>${units(v.units)}</span>`
     : `<span class="${tone(v.net_units)}">${signed(v.net_units, 2, "u")}</span>`) + undo;
-  const own = v.source === "manual" ? ` <span class="own">${v.bet_type === "parlay" ? "Parlay" : "Manual"}</span>` : "";
+  const own = (v.source === "manual" ? ` <span class="own">${v.bet_type === "parlay" ? "Parlay" : "Manual"}</span>` : "")
+    + (v.backfilled ? ` <span class="own" title="${v.publish_backfill ? "On the public site, labeled Backfilled" : "Desk only"}">Backfilled${v.publish_backfill ? "" : " · private"}</span>` : "");
   return `<li title="${esc(v.pick_id)}">${badge(badgeKey)}
     <div><div class="h-label">${esc(v.label)}</div>
       <div class="h-meta">${tierChip(v.tier)}${own} ${v.league} ${odds(v.offered_american)} ${units(v.units)} ${when ? new Date(when).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}${v.clv_percent != null ? ` <span class="${tone(v.clv_percent)}">CLV ${signed(v.clv_percent, 2, "%")}</span>` : ""}</div>
@@ -533,6 +535,7 @@ function openManual() {
   $("m-units").max = m.max_units;
   $("m-error").hidden = true;
   syncBetType();
+  syncBackfill();
   dlg.showModal();
   sel.focus();
 }
@@ -542,6 +545,19 @@ function syncBetType() {
   $("m-pick-l").textContent = parlay ? "Legs" : "Pick";
   $("m-pick").placeholder = parlay ? "Celtics ML + Knicks -3.5 + Over 221.5" : "Celtics -3.5";
   $("m-start-l").textContent = parlay ? "Earliest leg starts" : "Game starts";
+}
+
+// A start time already in the past makes it a backfill: grade it now, and choose whether it goes public.
+function syncBackfill() {
+  const v = $("m-start").value;
+  const past = Boolean(v) && new Date(v) <= new Date();
+  const box = $("m-back");
+  if (!past && !box.hidden) {
+    box.querySelector("input[name=result][value='']").checked = true;
+    $("m-publish").checked = false;
+  }
+  box.hidden = !past;
+  $("m-submit").textContent = past ? "Log backfilled play" : "Log and sign off";
 }
 
 async function submitManual(e) {
@@ -554,13 +570,18 @@ async function submitManual(e) {
     err.textContent = "Pick the game's start time."; err.hidden = false; return;
   }
   data.starts_at = start.toISOString();
+  data.publish = $("m-publish").checked && !$("m-back").hidden;
+  if ($("m-back").hidden) delete data.result;
   const btn = $("m-submit");
   btn.disabled = true;
   try {
     const { pick } = await api("/api/picks/manual", { method: "POST", body: data });
     $("manual").close();
     f.reset();
-    toast(`Logged and signed off ${pick.label}, ${units(pick.units)}, ${TIER[pick.tier].card}.`);
+    syncBackfill();
+    toast(pick.backfilled
+      ? `Backfilled ${pick.label}, ${units(pick.units)}${pick.result !== "UNSETTLED" ? `, graded ${badgeText(pick.result)}` : ""}; ${pick.publish_backfill ? "on the public site as Backfilled" : "desk only"}.`
+      : `Logged and signed off ${pick.label}, ${units(pick.units)}, ${TIER[pick.tier].card}.`);
     await refreshAll();
   } catch (ex) {
     err.textContent = ex.message; err.hidden = false;
@@ -621,6 +642,7 @@ function wire() {
   $("act-manual").addEventListener("click", openManual);
   $("manual-form").addEventListener("submit", submitManual);
   $("manual-form").addEventListener("change", (e) => { if (e.target.name === "bet_type") syncBetType(); });
+  $("m-start").addEventListener("input", syncBackfill);
   $("m-close").addEventListener("click", () => $("manual").close());
   $("act-approve-all").addEventListener("click", async () => {
     if (state.busy) return;

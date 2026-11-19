@@ -110,11 +110,22 @@
         <label class="m-field">Book<input name="book" type="text" maxlength="80" list="m-books" required></label>
         <label class="m-field">American odds<input name="odds" type="text" inputmode="numeric" placeholder="-110" required></label>
         <label class="m-field">Units<input name="units" id="m-units" type="number" inputmode="decimal" min="0.05" max="10" step="0.05" value="1.00" required></label>
-        <label class="m-field"><span id="m-start-l">Game starts</span><input name="starts_at" type="datetime-local" required></label>
+        <label class="m-field"><span id="m-start-l">Game starts</span><input name="starts_at" id="m-start" type="datetime-local" required></label>
         <fieldset class="m-field m-seg"><legend>Card</legend>
           <label><input type="radio" name="tier" value="FREE" checked> Free</label>
           <label><input type="radio" name="tier" value="PREMIUM"> Premium</label>
         </fieldset>
+        <div class="m-wide m-back" id="m-back" hidden>
+          <p class="m-back-note">This game has already started, so the play is logged as <b>backfilled</b>. It never goes on a Discord card or today's free plays.</p>
+          <fieldset class="m-field m-seg"><legend>Result</legend>
+            <label><input type="radio" name="result" value="" checked> Grade later</label>
+            <label><input type="radio" name="result" value="win"> Win</label>
+            <label><input type="radio" name="result" value="loss"> Loss</label>
+            <label><input type="radio" name="result" value="push"> Push</label>
+            <label><input type="radio" name="result" value="void"> Void</label>
+          </fieldset>
+          <label class="m-check"><input type="checkbox" name="publish" id="m-publish"> Include on public site (labeled as Backfilled)</label>
+        </div>
         <label class="m-field m-wide"><span>Write-up <span class="m-opt">optional</span></span>
           <textarea name="writeup" rows="3" maxlength="2000"></textarea></label>
       </div>

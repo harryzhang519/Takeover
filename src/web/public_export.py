@@ -15,6 +15,12 @@ Hard filter: a pick is public only when Captain HZ signed it off *before* its
 game started (``signoff_at < commence_time``). The desk refuses sign-offs after
 game time; this filter also keeps out any older row that predates that rule.
 
+The one exception is a backfilled manual play (logged after its start) that
+Captain HZ opted in (``publish_backfill``). It goes into the settled record
+only, never today's free card, with ``"backfilled": true`` so the site labels
+it BACKFILLED instead of showing a punch time. Backfills left unchecked stay
+on the desk.
+
 Every pick is rebuilt field by field from a whitelist, and the whole document is
 validated against ``schemas/public_export_schema.json`` (every object closed,
 today's plays restricted to the free tier) before it is written. A document that
@@ -42,7 +48,7 @@ from src.core.tiers import TIER_FREE, TIER_PREMIUM, effective_tier
 from src.web import desk
 from templates.discord_templates import HONEST_TAGLINE
 
-SCHEMA_VERSION = 2              # 2: source, bet_type; event may be null
+SCHEMA_VERSION = 3              # 2: source, bet_type; event may be null. 3: backfilled
 PUBLIC_DIR = db.ROOT / "public_export"
 EXPORT_NAME = "data.json"
 SCHEMA_PATH = db.ROOT / "schemas" / "public_export_schema.json"
@@ -66,7 +72,15 @@ def is_public(p: dict[str, Any]) -> bool:
         return False
     if p.get("signoff_by") != OPERATOR or not p.get("signoff_at") or not p.get("commence_time"):
         return False
+    if p.get("backfilled"):
+        return is_published_backfill(p)
     return db.parse_ts(p["signoff_at"]) < db.parse_ts(p["commence_time"])
+
+
+def is_published_backfill(p: dict[str, Any]) -> bool:
+    """A backfilled manual play Captain HZ opted into the public record."""
+    return (p.get("source") == db.SOURCE_MANUAL and bool(p.get("backfilled"))
+            and bool(p.get("publish_backfill")))
 
 
 def _official_live(conn: sqlite3.Connection) -> list[dict[str, Any]]:
@@ -96,6 +110,7 @@ def _base(p: dict[str, Any]) -> dict[str, Any]:
         "units": round(float(p.get("kelly_units") or 0.0), 2),
         "starts_at": db.iso(db.parse_ts(p["commence_time"])),
         "posted_at": db.iso(db.parse_ts(p["signoff_at"])),
+        "backfilled": bool(p.get("backfilled")),
     }
 
 
@@ -136,7 +151,7 @@ def build_public_export(conn: sqlite3.Connection, now: datetime | None = None) -
     day_start = desk.local_day_start(now)
     since = db.iso(day_start)
     today = [r for r in rows if r["result"] == "UNSETTLED" and effective_tier(r) == TIER_FREE
-             and r["commence_time"] >= since]
+             and r["commence_time"] >= since and not r.get("backfilled")]
     settled = sorted((r for r in rows if r["result"] in PUBLIC_RESULT and r.get("settled_at")),
                      key=lambda r: (r["settled_at"], r["pick_id"]))
     doc = {
