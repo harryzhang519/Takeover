@@ -347,14 +347,16 @@ def make_handler(app: DeskApp) -> type[BaseHTTPRequestHandler]:
                 return
             body: dict[str, Any] = {}
             if method == "POST":
-                if self.headers.get(CSRF_HEADER) != "1":
-                    self._json(403, {"error": f"missing {CSRF_HEADER} header"})
-                    return
                 length = int(self.headers.get("Content-Length") or 0)
                 if length > MAX_BODY:
                     self._json(413, {"error": "body too large"})
                     return
+                # Read the (small) body before any refusal: closing a socket with unread
+                # data makes Windows reset the connection, so the client never sees the 403.
                 raw = self.rfile.read(length) if length else b""
+                if self.headers.get(CSRF_HEADER) != "1":
+                    self._json(403, {"error": f"missing {CSRF_HEADER} header"})
+                    return
                 if raw:
                     try:
                         body = json.loads(raw)

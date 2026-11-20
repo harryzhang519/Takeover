@@ -488,8 +488,9 @@ def test_http_manual_units_and_grade(server, tmp_path) -> None:
                         {**form, "starts_at": past, "result": "loss", "publish": "on"})
     assert status == 200 and out["pick"]["backfilled"] and out["pick"]["result"] == "LOSS"
     public = json.loads((tmp_path / "public" / "data.json").read_text(encoding="utf-8"))
-    assert [(p["id"], p["backfilled"]) for p in public["settled"]] == [
-        (out["pick"]["pick_id"], True), (pid, False)]
+    # both settle within the same second, so compare without relying on the tie order
+    assert {p["id"]: p["backfilled"] for p in public["settled"]} == {
+        out["pick"]["pick_id"]: True, pid: False}
     status, out = _post(f"{base}/api/picks/manual", {**form, "starts_at": past, "result": "win"})
     assert status == 200 and not out["pick"]["publish_backfill"]
     public = json.loads((tmp_path / "public" / "data.json").read_text(encoding="utf-8"))
