@@ -428,6 +428,7 @@ kbd {
   border: 1px solid var(--border-hairline); padding: 5px 7px; color-scheme: dark; max-width: 100%;
 }
 .bf-punch-form input[type=url] { width: 260px; }
+.u-edit input[name=units] { width: 96px; }
 .m-punch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
 .hist .backfill .btn-mini { padding: 4px 8px; font-size: 12.5px; }
 .hist .grade { margin-top: 5px; }

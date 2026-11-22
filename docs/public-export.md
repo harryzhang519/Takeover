@@ -20,7 +20,7 @@ A pick is public only if Captain HZ signed it off **strictly before its game sta
 
 - **Sign-off closes at game time.** Desk, CLI and **Approve all qualified** all refuse to sign off a pick at or after its start time.
 - **A sign-off can't be undone once the game starts.** A play posted before tip-off stays in the record however the game goes. A declined pick can still be returned to the queue, but it can't be signed off after start.
-- **The free/premium card and the units lock at game time.**
+- **The free/premium card locks at game time.** Units don't: Captain HZ can correct a stake on an open or graded pick, and the result stays while its `net_units` and every total are redone from the pick's odds. Each change leaves an audit line on the row and a bankroll journal entry, and the desk rewrites `data.json` as soon as it's saved.
 - **A manual pick can't be logged once its game has started** (a parlay's earliest leg); logging it is the sign-off.
 
 The exporter applies the same rule again as a hard filter. Any older row signed off after its start is left out of the free card, the settled list and every stat.

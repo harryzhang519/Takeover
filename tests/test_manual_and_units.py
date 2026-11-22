@@ -118,37 +118,106 @@ def test_units_edit_after_approval_re_signs_and_flows_everywhere(conn, tmp_path)
     assert doc["settled"][0]["units"] == 0.5 and doc["record"]["overall"]["net_units"] == -0.5
 
 
-def test_units_lock_at_game_time(conn) -> None:
+def test_units_stay_editable_after_game_time_and_dispatch(conn) -> None:
     _record(conn, _pick("PK-a00000000003"), _pick("PK-a00000000004"))
     desk.approve(conn, "PK-a00000000004", NOW)
-    later = NOW + timedelta(hours=3)                        # exactly at game time
+    db.update_pick(conn, "PK-a00000000004", dispatched_at=db.iso(NOW))
+    later = NOW + timedelta(hours=4)                        # the games are under way
     for pid in ("PK-a00000000003", "PK-a00000000004"):
-        with pytest.raises(desk.DeskError, match="units lock at game time") as exc:
-            desk.change_units(conn, pid, 0.5, later)
-        assert exc.value.status == 409
-        assert db.get_pick(conn, pid)["kelly_units"] == 1.0
-        assert desk.pick_view(db.get_pick(conn, pid), later)["units_locked"]
-    assert not desk.pick_view(db.get_pick(conn, "PK-a00000000003"),
-                              NOW + timedelta(hours=2, minutes=59))["units_locked"]
+        assert not desk.pick_view(db.get_pick(conn, pid), later)["units_locked"]
+        v = desk.change_units(conn, pid, 0.5, later)
+        assert v["units"] == 0.5 and db.get_pick(conn, pid)["kelly_units"] == 0.5
+    row = db.get_pick(conn, "PK-a00000000004")
+    assert row["signoff_hash"] == signoff_hash(row)            # re-signed on the new stake
 
 
-def test_units_refused_when_settled_declined_or_out_of_bounds(conn) -> None:
-    led = _record(conn, _pick("PK-a00000000005"), _pick("PK-a00000000006"),
-                  _pick("PK-a00000000007"))
-    desk.approve(conn, "PK-a00000000005", NOW)
-    led.settle_position("PK-a00000000005", "WIN", NOW)
+def test_units_refused_when_declined_or_out_of_bounds(conn) -> None:
+    _record(conn, _pick("PK-a00000000006"), _pick("PK-a00000000007"))
     desk.decline(conn, "PK-a00000000006", NOW)
-    with pytest.raises(desk.DeskError, match="already settled"):
-        desk.change_units(conn, "PK-a00000000005", 0.5, NOW)
     with pytest.raises(desk.DeskError, match="DECLINED"):
         desk.change_units(conn, "PK-a00000000006", 0.5, NOW)
+    assert desk.pick_view(db.get_pick(conn, "PK-a00000000006"), NOW)["units_locked"]
     with pytest.raises(desk.DeskError, match="2.0u per-bet cap"):        # pipeline mandate holds
         desk.change_units(conn, "PK-a00000000007", 2.5, NOW)
-    for bad in (0, -1, "abc", None):
-        with pytest.raises(desk.DeskError) as exc:
+    for bad in (0, "0", 0.004, -1, "-0.5", "abc", "", None, True, "nan", "inf", float("inf")):
+        with pytest.raises(desk.DeskError, match="must be") as exc:
             desk.change_units(conn, "PK-a00000000007", bad, NOW)
-        assert exc.value.status == 400
+        assert exc.value.status == 400, bad
     assert db.get_pick(conn, "PK-a00000000007")["kelly_units"] == 1.0
+
+
+def test_units_edit_on_a_pending_pick_is_what_gets_posted(conn) -> None:
+    """Round a fractional Kelly size before sign-off; the posted card and ledger carry it."""
+    led = _record(conn, _pick("PK-a0000000000b", units=1.63))
+    v = desk.change_units(conn, "PK-a0000000000b", "1.5", NOW)
+    assert v["units"] == 1.5 and not v["signed"] and v["hitl_status"] == HITL_PENDING
+    assert "(1.50u)" not in desk.discord_drop(conn, LIVE, NOW, "FREE")   # not posted yet
+    desk.approve(conn, "PK-a0000000000b", NOW)
+    row = db.get_pick(conn, "PK-a0000000000b")
+    assert row["kelly_units"] == 1.5 and row["signoff_hash"] == signoff_hash(row)
+    assert "(1.50u)" in desk.discord_drop(conn, LIVE, NOW, "FREE")
+    assert _journal(led, "PK-a0000000000b") == -1.5
+    assert pe.build_public_export(conn, NOW)["free_card"]["plays"][0]["units"] == 1.5
+
+
+def _american_net(american: int, result: str, stake: float) -> float:
+    """The spec's formula, written out independently of the ledger's decimal math."""
+    if result == "WIN":
+        return stake * (american / 100) if american > 0 else stake * (100 / abs(american))
+    return -stake if result == "LOSS" else 0.0
+
+
+# a graded pick's net is redone from its stored odds: +150 pays 1.5x, -120 pays 1/1.2
+@pytest.mark.parametrize("american, result, new_units, net", [
+    (150, "WIN", 2.0, 3.0),
+    (-120, "WIN", 1.8, 1.5),
+    (105, "WIN", 0.82, 0.861),
+    (150, "LOSS", 1.75, -1.75),
+    (-120, "LOSS", 0.25, -0.25),
+    (150, "PUSH", 2.0, 0.0),
+    (-120, "CANCELLED", 0.5, 0.0),
+])
+def test_units_edit_on_a_graded_pick_redoes_its_net(conn, american, result, new_units, net) -> None:
+    led = _record(conn, _pick("PK-a0000000000c", offered_american=american, fair_prob=0.6))
+    desk.approve(conn, "PK-a0000000000c", NOW)
+    led.settle_position("PK-a0000000000c", result, NOW + timedelta(hours=6))
+    cash_before, net_before = led.cash(), db.get_pick(conn, "PK-a0000000000c")["net_units"]
+    v = desk.change_units(conn, "PK-a0000000000c", new_units, NOW + timedelta(days=2))
+    row = db.get_pick(conn, "PK-a0000000000c")
+    assert v["result"] == row["result"] == result                   # the grade never moves
+    assert row["kelly_units"] == new_units and v["units"] == new_units
+    assert _american_net(american, result, new_units) == pytest.approx(net, abs=1e-9)
+    assert row["net_units"] == pytest.approx(net, abs=1e-4) and v["net_units"] == row["net_units"]
+    payout = new_units + net if result == "WIN" else 0.0 if result == "LOSS" else new_units
+    assert row["payout_units"] == pytest.approx(payout, abs=1e-4)
+    # cash moves by exactly the change in net, and the journal says so
+    assert led.cash() == pytest.approx(cash_before + net - net_before, abs=1e-4)
+    assert led.journal("PK-a0000000000c")[-1]["kind"] == "SETTLED_STAKE_RESIZED"
+    assert _journal(led, "PK-a0000000000c") == pytest.approx(net, abs=1e-4)
+    assert f"Units 1.00u -> {new_units:.2f}u" in row["hitl_reason"]
+    assert row["signoff_hash"] == signoff_hash(row)
+    s = desk.tracker(conn, LIVE, NOW + timedelta(days=2))["summary"]
+    assert s["net_units"] == round(net, 2)
+    assert s["risked_units"] == (new_units if result in ("WIN", "LOSS") else 0.0)
+
+
+def test_units_edit_on_a_graded_pick_keeps_the_per_bet_cap(conn) -> None:
+    led = _record(conn, _pick("PK-a0000000000d"))
+    desk.approve(conn, "PK-a0000000000d", NOW)
+    led.settle_position("PK-a0000000000d", "WIN", NOW + timedelta(hours=6))
+    with pytest.raises(desk.DeskError, match="2.0u per-bet cap"):
+        desk.change_units(conn, "PK-a0000000000d", 3, NOW + timedelta(days=1))
+    assert db.get_pick(conn, "PK-a0000000000d")["net_units"] == pytest.approx(1.05)
+
+
+def test_units_edit_on_a_graded_manual_parlay(conn) -> None:
+    v = _manual(conn, hours=-2, bet_type="parlay", pick="Chiefs ML + Bills -2.5", odds="+250",
+                units="1.5", result="win")
+    assert v["net_units"] == pytest.approx(3.75)
+    g = desk.change_units(conn, v["pick_id"], 4, NOW)                # manual cap is 10u
+    assert g["result"] == "WIN" and g["net_units"] == pytest.approx(10.0)
+    with pytest.raises(desk.DeskError, match="10.0u per manual play"):
+        desk.change_units(conn, v["pick_id"], 12, NOW)
 
 
 def test_units_edit_respects_the_event_cap(conn) -> None:
@@ -231,7 +300,7 @@ def test_backfill_at_exactly_game_time_counts_as_past(conn) -> None:
 
 def test_backfill_without_a_result_stays_open_to_grade_later(conn) -> None:
     v = _manual(conn, hours=-1)
-    assert v["result"] == "UNSETTLED" and v["gradable"] and v["units_locked"] and v["tier_locked"]
+    assert v["result"] == "UNSETTLED" and v["gradable"] and not v["units_locked"] and v["tier_locked"]
     assert v["pick_id"] not in desk.discord_drop(conn, LIVE, NOW, "FREE")   # never a pre-game post
     assert "Celtics -3.5" not in desk.discord_drop(conn, LIVE, NOW, "FREE")
     with pytest.raises(desk.DeskError, match="has started"):
@@ -497,6 +566,48 @@ def test_http_manual_units_and_grade(server, tmp_path) -> None:
     assert out["pick"]["pick_id"] not in json.dumps(public)
     status, out = _post(f"{base}/api/picks/{pid}/units", {"units": "lots"})
     assert status == 400 and "must be a number" in out["error"]
+
+
+def test_http_units_on_graded_picks_rewrite_the_public_export(server, tmp_path) -> None:
+    """Saving units on a graded pick redoes its net and every total the public site shows."""
+    app, base = server
+    start = db.utcnow() - timedelta(days=1)
+    c = app.connect()
+    try:
+        led = Ledger(c, LIVE)
+        for pid, american in (("PK-a0000000001a", 150), ("PK-a0000000001b", -120)):
+            assert led.record_position(_pick(pid, offered_american=american, fair_prob=0.6,
+                                             commence_time=db.iso(start)))
+        desk.approve(c, "PK-a0000000001a", start - timedelta(hours=2), tier="free")
+        desk.approve(c, "PK-a0000000001b", start - timedelta(hours=2), tier="premium")
+        led.settle_position("PK-a0000000001a", "WIN", start + timedelta(hours=3))
+        led.settle_position("PK-a0000000001b", "LOSS", start + timedelta(hours=3))
+    finally:
+        c.close()
+
+    def public() -> dict:
+        return json.loads((tmp_path / "public" / "data.json").read_text(encoding="utf-8"))
+
+    status, out = _post(f"{base}/api/picks/PK-a0000000001a/units", {"units": 2})
+    assert status == 200 and out["pick"]["net_units"] == pytest.approx(3.0)
+    status, out = _post(f"{base}/api/picks/PK-a0000000001b/units", {"units": 0.5})
+    assert status == 200 and out["pick"]["net_units"] == pytest.approx(-0.5)
+    doc = public()
+    assert validate(doc, load_schema(pe.SCHEMA_PATH))[0] == []
+    assert doc["schema_version"] == pe.SCHEMA_VERSION == 5         # no schema bump needed
+    rows = {p["id"]: p for p in doc["settled"]}
+    assert (rows["PK-a0000000001a"]["units"], rows["PK-a0000000001a"]["net_units"]) == (2.0, 3.0)
+    assert (rows["PK-a0000000001b"]["units"], rows["PK-a0000000001b"]["net_units"]) == (0.5, -0.5)
+    rec = doc["record"]
+    assert (rec["overall"]["net_units"], rec["overall"]["risked_units"],
+            rec["overall"]["roi_percent"]) == (2.5, 2.5, 100.0)
+    assert (rec["free"]["net_units"], rec["free"]["roi_percent"]) == (3.0, 150.0)
+    assert (rec["premium"]["net_units"], rec["premium"]["roi_percent"]) == (-0.5, -100.0)
+
+    for bad in (0, -1, "two"):
+        status, out = _post(f"{base}/api/picks/PK-a0000000001a/units", {"units": bad})
+        assert status == 400 and "must be" in out["error"]
+    assert public()["record"] == rec                             # a refused edit changes nothing
 
 
 # ==========================================================================

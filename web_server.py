@@ -17,7 +17,7 @@ API (JSON):
     POST /api/picks/{id}/decline      -> DECLINED (run_pipeline.py --decline)
     POST /api/picks/{id}/undo         APPROVED / DECLINED -> PENDING (run_pipeline.py --undo)
     POST /api/picks/{id}/writeup      {"text": "..."} saves an edit, {"regenerate": true} redoes it
-    POST /api/picks/{id}/units        {"units": 1.5} resizes an open pick (locks at game time)
+    POST /api/picks/{id}/units        {"units": 1.5} resizes a pick, open or graded (net redone)
     POST /api/picks/{id}/grade        {"result": "win" | "loss" | "push" | "void"} grades a
                                       manual pick (Void any time, the rest once it has started)
     POST /api/picks/{id}/public       {"publish": true | false} puts a backfilled manual play on or

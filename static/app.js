@@ -109,11 +109,13 @@ function renderTicker() {
 }
 
 // ------------------------------------------------------------------ slate rows
+const maxUnits = (v) => (v.source === "manual" ? state.slate?.manual?.max_units || 10 : 2);
+
 function unitsCell(v) {
   if (v.units_locked) return `<span class="r-units-fixed">${units(v.units)}</span>`;
   return `<label class="sr-only" for="u-${esc(v.pick_id)}">Units for ${esc(v.label)}</label>
-    <input class="r-units" id="u-${esc(v.pick_id)}" type="number" inputmode="decimal" min="0.05"
-      max="${v.source === "manual" ? state.slate?.manual?.max_units || 10 : 2}" step="0.05"
+    <input class="r-units" id="u-${esc(v.pick_id)}" type="number" inputmode="decimal" min="0.01"
+      max="${maxUnits(v)}" step="any"
       value="${Number(v.units).toFixed(2)}" data-units="${Number(v.units).toFixed(2)}">`;
 }
 
@@ -161,7 +163,7 @@ function details(v) {
     ${v.thesis ? `<div class="d-block"><h4>Value thesis</h4><p>${esc(v.thesis)}</p></div>` : ""}
     ${list("Injuries", v.injuries)}${list("Rest", rest)}
     ${v.signed ? `<div class="d-actions">${tierChip(v.tier)}${move}${undo}
-      ${v.tier_locked ? '<span class="closed">Game started: card, units and sign-off locked</span>' : ""}</div>` : ""}
+      ${v.tier_locked ? '<span class="closed">Game started: card and sign-off locked</span>' : ""}</div>` : ""}
     ${v.gradable ? gradeButtons(v) : ""}
     ${backfillControls(v)}
     ${v.post ? postBlock(v) : ""}
@@ -190,6 +192,40 @@ function backfillControls(v) {
       </form>
     </details>
   </div>`;
+}
+
+// Every ledger row: resize the stake. A graded pick keeps its result; its net is redone.
+function unitsEditor(v) {
+  if (v.units_locked) return "";
+  const id = esc(v.pick_id);
+  const graded = v.result !== "UNSETTLED";
+  return `<details class="bf-punch u-edit">
+    <summary>Edit units · ${units(v.units)}</summary>
+    <form class="bf-punch-form" data-units-form="${id}" novalidate>
+      <label>Units${graded ? " (net is recalculated from the odds)" : ""}
+        <input type="number" name="units" inputmode="decimal" min="0.01" max="${maxUnits(v)}" step="any"
+          required value="${Number(v.units).toFixed(2)}"></label>
+      <button type="submit" class="btn btn-mini btn-save">Save</button>
+    </form>
+  </details>`;
+}
+
+async function saveUnitsForm(form) {
+  const id = form.dataset.unitsForm;
+  const raw = form.units.value.trim();
+  const value = Number(raw);
+  if (!raw || !Number.isFinite(value) || value <= 0) {
+    toast("Units not changed: enter a number of units greater than 0.", true);
+    form.units.focus();
+    return;
+  }
+  try {
+    const { pick } = await api(`/api/picks/${encodeURIComponent(id)}/units`, { method: "POST", body: { units: value } });
+    toast(pick.result === "UNSETTLED"
+      ? `${pick.label} is now ${units(pick.units)}${pick.signed ? ", re-signed on the new stake" : ""}.`
+      : `${pick.label} is now ${units(pick.units)}; ${badgeText(pick.result)} nets ${signed(pick.net_units, 2, "u")}.`);
+    await refreshAll();
+  } catch (e) { toast(`Units not changed: ${e.message}`, true); }
 }
 
 // ISO -> the value a datetime-local input wants, in local time
@@ -438,7 +474,7 @@ function histItem(v, badgeKey = v.result) {
   return `<li title="${esc(v.pick_id)}">${badge(badgeKey)}
     <div><div class="h-label">${esc(v.label)}</div>
       <div class="h-meta">${tierChip(v.tier)}${own} ${v.league} ${odds(v.offered_american)} ${units(v.units)} ${when ? new Date(when).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}</div>
-      ${v.gradable && badgeKey === "UNSETTLED" ? gradeButtons(v) : ""}${backfillControls(v)}</div>
+      ${v.gradable && badgeKey === "UNSETTLED" ? gradeButtons(v) : ""}${unitsEditor(v)}${backfillControls(v)}</div>
     <div class="h-net">${net}</div></li>`;
 }
 
@@ -702,6 +738,7 @@ function wire() {
   for (const id of ["sports", "open-list", "declined-list", "settled-list"]) {
     $(id).addEventListener("submit", (e) => {
       if (e.target.dataset.punch) { e.preventDefault(); savePunch(e.target); }
+      if (e.target.dataset.unitsForm) { e.preventDefault(); saveUnitsForm(e.target); }
     });
   }
   for (const id of ["open-list", "declined-list", "settled-list"]) {

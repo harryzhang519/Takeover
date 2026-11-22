@@ -493,19 +493,17 @@ class Ledger:
         return db.get_pick(self.conn, pick_id)  # type: ignore[return-value]
 
     def set_stake(self, pick_id: str, units: float, note: str | None = None) -> dict[str, Any]:
-        """Captain HZ resizes an open, undispatched APPROVED or PENDING stake (up or down).
+        """Captain HZ resizes an open APPROVED or PENDING stake (up or down).
 
         The new stake must pass the same mandates as a new position (event caps
         counted without this pick) and any increase must fit available cash.
         An APPROVED stake journals ``STAKE_RESIZED`` for the difference, so the
-        bankroll stays derived from the rows. Game-time locking is the caller's
-        job (src/core/units.py).
+        bankroll stays derived from the rows. A settled pick goes through
+        ``resize_settled`` instead (src/core/units.py picks the path).
         """
         p = self._open_pick(pick_id)
         if p["result"] != "UNSETTLED":
             raise ValueError(f"{pick_id} is already settled ({p['result']})")
-        if p["dispatched_at"]:
-            raise ValueError(f"{pick_id} was already dispatched to a book")
         if p["hitl_status"] not in (HITL_APPROVED, HITL_PENDING):
             raise ValueError(f"{pick_id} is {p['hitl_status']}; only open picks can be resized")
         new = round(float(units), 2)
@@ -526,6 +524,37 @@ class Ledger:
             self._journal(pick_id, "STAKE_RESIZED", -delta)
         else:
             self._journal(pick_id, "RESERVATION_RESIZED", 0.0)
+        return db.get_pick(self.conn, pick_id)  # type: ignore[return-value]
+
+    def resize_settled(self, pick_id: str, units: float, note: str | None = None) -> dict[str, Any]:
+        """Captain HZ corrects the stake of a graded pick; its result stays, its money is redone.
+
+        net_units and payout_units are recomputed with the same settlement math
+        the grade used (``settlement_amounts`` on the pick's offered price):
+        WIN pays stake * (decimal - 1), LOSS is -stake, PUSH / CANCELLED are 0.
+        Only the per-pick cap applies (the game is over, so there is no open
+        event exposure or cash to check). An APPROVED pick journals
+        ``SETTLED_STAKE_RESIZED`` for the change in net, which is exactly how
+        far cash moves (cash = capital + realized - exposure).
+        """
+        p = self._open_pick(pick_id)
+        result = p["result"]
+        if result not in ("WIN", "LOSS", "PUSH", "CANCELLED"):
+            raise ValueError(f"{pick_id} is {result}; only graded picks are resized this way")
+        if p["hitl_status"] not in (HITL_APPROVED, HITL_PENDING):
+            raise ValueError(f"{pick_id} is {p['hitl_status']}; only official picks can be resized")
+        new = round(float(units), 2)
+        problems = mandate_violations({**p, "kelly_units": new})
+        if problems:
+            raise MandateViolation("; ".join(problems))
+        old_net = float(p["net_units"] or 0.0)
+        net, payout = settlement_amounts(result, new, float(p["offered_decimal"]))
+        fields: dict[str, Any] = {"kelly_units": new, "net_units": net, "payout_units": payout}
+        if note:
+            fields["hitl_reason"] = f"{p['hitl_reason'] or ''} | {note}".strip(" |")
+        db.update_pick(self.conn, pick_id, **fields)
+        if p["hitl_status"] == HITL_APPROVED:
+            self._journal(pick_id, "SETTLED_STAKE_RESIZED", net - old_net)
         return db.get_pick(self.conn, pick_id)  # type: ignore[return-value]
 
     def settle_position(self, pick_id: str, status: str, now: datetime | None = None) -> bool:

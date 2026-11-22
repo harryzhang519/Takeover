@@ -10,7 +10,7 @@ refuse:
     write-ups    writeup_generator          capper blurb, generated on approval only
     slate        open picks for today, grouped NBA / NFL (empty sports omitted)
     tier         free / premium card for a signed-off pick; locks at game time
-    units        resize an open pick (before or after sign-off); locks at game time
+    units        resize any queued or official pick, open or graded (a graded pick's net is redone)
     manual       Captain HZ logs his own straight bet or parlay (signed off on entry)
     grade        settle a manual pick Win / Loss / Push / Void (pipeline picks settle
                  from final scores)
@@ -330,7 +330,7 @@ def change_tier(conn: sqlite3.Connection, pick_id: str, tier: str | None,
 
 def change_units(conn: sqlite3.Connection, pick_id: str, units: Any,
                  now: datetime | None = None) -> dict[str, Any]:
-    """Resize an open pick before its game starts (src/core/units.py)."""
+    """Resize a queued or official pick, open or graded (src/core/units.py)."""
     _require(conn, pick_id)
     try:
         p = set_units(conn, pick_id, units, now)
