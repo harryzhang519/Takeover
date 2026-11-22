@@ -404,6 +404,7 @@ kbd {
   .r-pick { grid-column: 1 / -1; }
   .r-act { grid-column: 1 / -1; justify-content: flex-start; }
   .m-grid { grid-template-columns: 1fr; }
+  .m-punch { grid-template-columns: 1fr; }
   .kpis { grid-template-columns: repeat(2, 1fr); }
   .kpi { border-bottom: 1px solid var(--border-hairline); }
   .kpi:nth-child(2n + 1) { border-right: 1px solid var(--border-hairline); }
@@ -417,6 +418,17 @@ kbd {
 .bf-public { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-crisp-white); cursor: pointer; }
 .bf-public input { width: 15px; height: 15px; accent-color: var(--accent-kelly); }
 .hist .backfill { margin-top: 5px; }
+.bf-punch { flex-basis: 100%; font-size: 12.5px; color: var(--text-chrome-silver); }
+.bf-punch summary { cursor: pointer; }
+.bf-punch summary:hover { color: var(--text-crisp-white); }
+.bf-punch-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin-top: 6px; }
+.bf-punch-form label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.bf-punch-form input {
+  font: 400 13px/1.3 var(--font-body); color: var(--text-crisp-white); background: var(--bg-obsidian);
+  border: 1px solid var(--border-hairline); padding: 5px 7px; color-scheme: dark; max-width: 100%;
+}
+.bf-punch-form input[type=url] { width: 260px; }
+.m-punch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
 .hist .backfill .btn-mini { padding: 4px 8px; font-size: 12.5px; }
 .hist .grade { margin-top: 5px; }
 .hist .grade .btn-mini { padding: 4px 8px; font-size: 12.5px; }

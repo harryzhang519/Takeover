@@ -125,6 +125,12 @@
             <label><input type="radio" name="result" value="void"> Void</label>
           </fieldset>
           <label class="m-check"><input type="checkbox" name="publish" id="m-publish"> Include on public site (labeled as Backfilled)</label>
+          <div class="m-punch">
+            <label class="m-field"><span>Punched in <span class="m-opt">optional, Discord post time</span></span>
+              <input name="punched_at" id="m-punched" type="datetime-local"></label>
+            <label class="m-field"><span>Discord message URL <span class="m-opt">optional, proof</span></span>
+              <input name="proof_url" type="url" maxlength="300" placeholder="https://discord.com/channels/…"></label>
+          </div>
         </div>
         <label class="m-field m-wide"><span>Write-up <span class="m-opt">optional</span></span>
           <textarea name="writeup" rows="3" maxlength="2000"></textarea></label>

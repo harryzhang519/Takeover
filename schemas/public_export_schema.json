@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://breeze.local/schemas/public_export_schema.json",
   "title": "Breeze Bets Public Export",
-  "description": "public_export/data.json: the only Breeze Bets data meant for the public. Today's signed-off free plays and the settled record, AI-pipeline picks and Captain HZ's own manual plays and parlays alike. Never pending, declined or open premium picks, and never model internals. Every object is closed (additionalProperties false) so a new field cannot leak by accident; the exporter validates against this schema before writing. Backfilled manual plays (logged after their start) appear only in the settled record, only when Captain HZ opted them in, and carry backfilled true.",
+  "description": "public_export/data.json: the only Breeze Bets data meant for the public. Today's signed-off free plays and the settled record, AI-pipeline picks and Captain HZ's own manual plays and parlays alike. Never pending, declined or open premium picks, and never model internals. Every object is closed (additionalProperties false) so a new field cannot leak by accident; the exporter validates against this schema before writing. Backfilled manual plays (logged after their start) appear only in the settled record, only when Captain HZ opted them in, and carry backfilled true. A backfill's posted_at is the pre-game time Captain HZ entered for his original Discord post (before starts_at), with proof_url linking that message, or null when he entered none. Settled picks are ordered by starts_at, newest first.",
   "type": "object",
   "required": [
     "schema_version",
@@ -17,7 +17,7 @@
     "schema_version": {
       "type": "integer",
       "enum": [
-        3
+        4
       ]
     },
     "generated_at": {
@@ -314,7 +314,8 @@
         "net_units",
         "closing_odds_american",
         "clv_percent",
-        "settled_at"
+        "settled_at",
+        "proof_url"
       ],
       "additionalProperties": false,
       "properties": {
@@ -390,7 +391,11 @@
           "$ref": "#/definitions/timestamp"
         },
         "posted_at": {
-          "$ref": "#/definitions/timestamp"
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
         },
         "backfilled": {
           "type": "boolean"
@@ -418,6 +423,13 @@
         },
         "settled_at": {
           "$ref": "#/definitions/timestamp"
+        },
+        "proof_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^https://(ptb\\.|canary\\.)?discord(app)?\\.com/channels/"
         }
       }
     }

@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "generated_at": "2026-11-19T19:08:15Z",
   "brand": {
     "name": "Breeze Bets",
@@ -98,7 +98,8 @@
       "net_units": -2.0,
       "closing_odds_american": -102,
       "clv_percent": -1.93,
-      "settled_at": "2026-11-18T15:08:44Z"
+      "settled_at": "2026-11-18T15:08:44Z",
+      "proof_url": null
     },
     {
       "id": "PK-e1f1e4241847",
@@ -121,7 +122,8 @@
       "net_units": 0.75,
       "closing_odds_american": -107,
       "clv_percent": -3.63,
-      "settled_at": "2026-11-17T16:50:15Z"
+      "settled_at": "2026-11-17T16:50:15Z",
+      "proof_url": null
     },
     {
       "id": "PK-b48f11592a94",
@@ -144,7 +146,8 @@
       "net_units": 0.88,
       "closing_odds_american": -102,
       "clv_percent": -5.54,
-      "settled_at": "2026-11-16T16:15:16Z"
+      "settled_at": "2026-11-16T16:15:16Z",
+      "proof_url": null
     },
     {
       "id": "PK-6eb1b4177e05",
@@ -167,7 +170,8 @@
       "net_units": 1.81,
       "closing_odds_american": -109,
       "clv_percent": -2.32,
-      "settled_at": "2026-11-15T21:00:06Z"
+      "settled_at": "2026-11-15T21:00:06Z",
+      "proof_url": null
     }
   ]
 }

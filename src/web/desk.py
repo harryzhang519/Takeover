@@ -15,6 +15,7 @@ refuse:
     grade        settle a manual pick Win / Loss / Push / Void (pipeline picks settle
                  from final scores)
     public       switch a backfilled manual play on or off the public site
+    punch        set a backfill's pre-game punched-in time and Discord link
     delete       remove a mistaken backfilled manual play (nothing else can be deleted)
     tracker      official picks only: APPROVED *and* signed off by Captain HZ
     discord      free and premium cards of signed-off open picks, written to OUTBOX
@@ -217,6 +218,7 @@ def pick_view(p: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
         "tier_locked": effective_tier(p) is not None and tier_locked_reason(p, now) is not None,
         "units_locked": units_locked_reason(p, now) is not None,
         "backfilled": mp.is_backfilled(p), "publish_backfill": bool(p.get("publish_backfill")),
+        "punched_at": p.get("punched_at"), "proof_url": p.get("proof_url"),
         "gradable": mp.is_manual(p) and official and p.get("result") == "UNSETTLED",
     }
 
@@ -355,7 +357,7 @@ def add_manual(conn: sqlite3.Connection, origin: str, form: dict[str, Any],
             units=form.get("units"), starts_at=form.get("starts_at"), tier=form.get("tier"),
             writeup=form.get("writeup"), event=form.get("event"),
             result=form.get("result") or None, publish_backfill=_flag(form.get("publish")),
-            now=now)
+            punched_at=form.get("punched_at"), proof_url=form.get("proof_url"), now=now)
     except ValueError as exc:
         raise DeskError(str(exc), 400) from exc
     return with_post(pick_view(p, now))
@@ -369,6 +371,17 @@ def set_public(conn: sqlite3.Connection, pick_id: str, publish: Any,
         p = mp.set_publish_backfill(conn, pick_id, _flag(publish))
     except ValueError as exc:
         raise DeskError(str(exc)) from exc
+    return pick_view(p, now)
+
+
+def set_punch(conn: sqlite3.Connection, pick_id: str, punched_at: Any, proof_url: Any,
+              now: datetime | None = None) -> dict[str, Any]:
+    """Set, change or clear a backfill's pre-game punched-in time and Discord link."""
+    _require(conn, pick_id)
+    try:
+        p = mp.set_backfill_punch(conn, pick_id, punched_at, proof_url)
+    except ValueError as exc:
+        raise DeskError(str(exc), 409 if "only backfills" in str(exc) else 400) from exc
     return pick_view(p, now)
 
 
@@ -532,7 +545,9 @@ def tracker(conn: sqlite3.Connection, origin: str, now: datetime | None = None,
         "by_tier": {t: record_stats([r for r in settled if effective_tier(r) == t]) for t in TIERS},
         "curve": curve,
         "open": [with_post(pick_view(r, now)) for r in open_rows],
-        "settled": [pick_view(r, now) for r in reversed(settled[-history_limit:])],
+        "settled": [pick_view(r, now) for r in sorted(
+            settled, key=lambda r: (r["commence_time"] or "", r["settled_at"] or "", r["pick_id"]),
+            reverse=True)[:history_limit]],
     }
 
 

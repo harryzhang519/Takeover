@@ -176,11 +176,45 @@ function details(v) {
 // Backfilled manual plays only: the public-site switch and Delete (nothing else can be deleted).
 function backfillControls(v) {
   if (!(v.source === "manual" && v.backfilled)) return "";
+  const id = esc(v.pick_id);
+  const punch = v.punched_at
+    ? `Punched in ${esc(new Date(v.punched_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}`
+    : "No pre-game punch time";
   return `<div class="backfill" role="group" aria-label="Backfill ${esc(v.label)}">
-    <label class="bf-public"><input type="checkbox" data-public="${esc(v.pick_id)}" ${v.publish_backfill ? "checked" : ""}>
+    <label class="bf-public"><input type="checkbox" data-public="${id}" ${v.publish_backfill ? "checked" : ""}>
       Include on public site (labeled as Backfilled)</label>
-    <button type="button" class="btn btn-mini btn-decline" data-delete="${esc(v.pick_id)}">Delete backfill</button>
+    <button type="button" class="btn btn-mini btn-decline" data-delete="${id}">Delete backfill</button>
+    <details class="bf-punch">
+      <summary>${punch}${v.proof_url ? " · Discord link" : ""}</summary>
+      <form class="bf-punch-form" data-punch="${id}">
+        <label>Punched in (before ${esc(new Date(v.commence_time).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))})
+          <input type="datetime-local" name="punched_at" value="${esc(localInput(v.punched_at))}"></label>
+        <label>Discord message URL
+          <input type="url" name="proof_url" maxlength="300" value="${esc(v.proof_url || "")}" placeholder="https://discord.com/channels/…"></label>
+        <button type="submit" class="btn btn-mini btn-save">Save</button>
+      </form>
+    </details>
   </div>`;
+}
+
+// ISO -> the value a datetime-local input wants, in local time
+function localInput(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+async function savePunch(form) {
+  const id = form.dataset.punch;
+  const v = findPick(id);
+  const raw = form.punched_at.value;
+  const body = { punched_at: raw ? new Date(raw).toISOString() : null, proof_url: form.proof_url.value.trim() || null };
+  try {
+    await api(`/api/picks/${encodeURIComponent(id)}/punch`, { method: "POST", body });
+    toast(raw ? `${v?.label || "Backfill"} now shows its pre-game punch time.` : `${v?.label || "Backfill"} has no punch time; the site shows Backfilled.`);
+    await refreshAll();
+  } catch (e) { toast(`Not saved: ${e.message}`, true); }
 }
 
 async function setPublic(id, publish, box) {
@@ -593,6 +627,7 @@ function syncBackfill() {
   if (!past && !box.hidden) {
     box.querySelector("input[name=result][value='']").checked = true;
     $("m-publish").checked = false;
+    box.querySelectorAll(".m-punch input").forEach((i) => { i.value = ""; });
   }
   box.hidden = !past;
   $("m-submit").textContent = past ? "Log backfilled play" : "Log and sign off";
@@ -609,7 +644,8 @@ async function submitManual(e) {
   }
   data.starts_at = start.toISOString();
   data.publish = $("m-publish").checked && !$("m-back").hidden;
-  if ($("m-back").hidden) delete data.result;
+  if ($("m-back").hidden) { delete data.result; delete data.punched_at; delete data.proof_url; }
+  else if (data.punched_at) data.punched_at = new Date(data.punched_at).toISOString();
   const btn = $("m-submit");
   btn.disabled = true;
   try {
@@ -669,6 +705,11 @@ function wire() {
     const r = e.target.closest(".row");
     if (r) focusRow(rows().indexOf(r), false);
   });
+  for (const id of ["sports", "open-list", "declined-list", "settled-list"]) {
+    $(id).addEventListener("submit", (e) => {
+      if (e.target.dataset.punch) { e.preventDefault(); savePunch(e.target); }
+    });
+  }
   for (const id of ["open-list", "declined-list", "settled-list"]) {
     $(id).addEventListener("change", (e) => {
       if (e.target.dataset.public) setPublic(e.target.dataset.public, e.target.checked, e.target);

@@ -7,7 +7,7 @@
 | In the file | Never in the file |
 |---|---|
 | Today's signed-off **free plays** (the same picks as the free Discord card), AI desk picks and Captain HZ's own manual plays and parlays alike | Pending picks waiting for sign-off |
-| Every **settled** signed-off pick, free and premium, newest first | Declined, rejected or rule-violation picks |
+| Every **settled** signed-off pick, free and premium, by game start, newest first | Declined, rejected or rule-violation picks |
 | Settled **stats**: overall, free and premium | **Open (unsettled) premium plays** |
 | The brand line: *Built and run by an AI agent team. Every pick signed off by Captain HZ.* | Mock or seeded data: the file reads the LIVE ledger only |
 | | Model internals: fair and model probabilities, EV, Kelly sizing, reasons, sign-off hashes, dispatch data, write-up sources |
@@ -27,8 +27,10 @@ The exporter applies the same rule again as a hard filter. Any older row signed 
 
 **The one exception: backfilled manual plays.** Captain HZ can log a manual play after its game started (see [web-desk.md](web-desk.md)). Such a play is `backfilled` and is public only when he ticked **Include on public site**:
 - it appears only in the settled record and its stats, never in today's free plays;
-- it carries `"backfilled": true`, and its `posted_at` is the real time he logged it, after `starts_at`;
-- the site labels it **BACKFILLED** instead of a punch time, so every punch time on the site is still a pre-game one.
+- it carries `"backfilled": true`;
+- its `posted_at` is the pre-game time he entered for his original Discord post (always before `starts_at`), with `proof_url` linking that message when he gave one. With no time entered, `posted_at` is null and the site shows **BACKFILLED**. His real logging time, after the game, is never published as a punch time.
+
+So every `posted_at` in the file is before its game. On AI desk picks and live manual picks the desk recorded it; on a backfill it's Captain HZ's own account of when he posted, linked to the post when he has one.
 
 Backfills he leaves unticked stay on the desk. He can switch a backfill on or off the public site later, or delete a mistaken one, and either rewrites the file. AI desk picks can never be backfilled: the exception requires `source = manual`.
 
@@ -59,15 +61,15 @@ The export only happens against the real ledger (`data/takeover.db`). A desk or 
 
 `public_export/` is git-ignored. Publishing it is the deploy step's job, not a commit. The public site that reads it is described in [public-site.md](public-site.md).
 
-## Schema, version 3
+## Schema, version 4
 
-Version 2 added `source` and `bet_type` to every pick and lets `event` be null (a manual play logged without a game). Version 3 added `backfilled`. The public site reads versions 1 to 3.
+Version 2 added `source` and `bet_type` to every pick and lets `event` be null (a manual play logged without a game). Version 3 added `backfilled`. Version 4 added `proof_url` to settled picks, lets a backfill's `posted_at` be null, and orders `settled` by game start. The public site reads versions 1 to 4.
 
 Times are UTC ISO-8601 with `Z`. Units are rounded to 2 decimals.
 
 ```jsonc
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "generated_at": "2026-11-19T19:08:15Z",
   "brand": {
     "name": "Breeze Bets",
@@ -85,7 +87,7 @@ Times are UTC ISO-8601 with `Z`. Units are rounded to 2 decimals.
     "first_settled_at": "2026-11-15T21:00:06Z",   // null before the first result
     "last_settled_at":  "2026-11-18T15:08:44Z"
   },
-  "settled": [ /* settled pick, newest first */ ]
+  "settled": [ /* settled pick, by game start, newest first */ ]
 }
 ```
 
@@ -107,7 +109,7 @@ Times are UTC ISO-8601 with `Z`. Units are rounded to 2 decimals.
 | `odds_decimal` | `1.98` | |
 | `units` | `1.03` | Stake in units |
 | `starts_at` | `"2026-11-20T01:10:00Z"` | Game time |
-| `posted_at` | `"2026-11-19T16:34:05Z"` | Captain HZ's sign-off; before `starts_at`, except on a backfilled play |
+| `posted_at` | `"2026-11-19T16:34:05Z"` | Captain HZ's sign-off, always before `starts_at`. On a settled backfill: the pre-game Discord post time he entered, or null |
 | `backfilled` | `false` | `true` only on a backfilled manual play he opted into the public record; always `false` in today's free plays |
 | `writeup` | `"The Knicks have…"` | The Discord write-up without `@everyone`; null if none |
 
@@ -120,6 +122,7 @@ Times are UTC ISO-8601 with `Z`. Units are rounded to 2 decimals.
 | `closing_odds_american` | `-102` | Sharp closing price; null when no closing line was captured, and always null for manual plays and parlays |
 | `clv_percent` | `-1.93` | Closing line value; positive means the pick beat the close |
 | `settled_at` | `"2026-11-18T15:08:44Z"` | |
+| `proof_url` | `null` | A backfill's link to its original Discord message (`https://discord.com/channels/…`); null otherwise |
 
 **Stats** use the same math as the desk's Verified Ledger:
 

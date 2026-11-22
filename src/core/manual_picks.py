@@ -21,6 +21,13 @@ punch time. AI pipeline picks have no backfill: their sign-off closes at game
 time, and the public export re-checks ``signoff_at < commence_time`` for every
 pick that isn't an opted-in backfill.
 
+A backfill can carry the time Captain HZ actually posted it in Discord before
+the game (``punched_at``, strictly before ``commence_time``) and a link to that
+message (``proof_url``, discord.com only). That time is his own statement, not
+one the desk recorded: ``signoff_at`` keeps the real logging time, and the row
+stays ``backfilled``. Set it when logging the play or later
+(``set_backfill_punch``).
+
 A backfill is the only pick that can be deleted (``delete_backfill``), to fix
 a mistaken entry, and the only one whose public-site opt-in can change after
 it is logged (``set_publish_backfill``). Every pick logged before its game, AI
@@ -35,6 +42,7 @@ from __future__ import annotations
 
 import re
 import secrets
+from urllib.parse import urlsplit
 import sqlite3
 from datetime import datetime, timezone
 from typing import Any
@@ -55,6 +63,9 @@ RESULTS = {"WIN": "WIN", "LOSS": "LOSS", "PUSH": "PUSH", "VOID": "CANCELLED"}
 MAX_DESCRIPTION = 300
 MAX_TEXT = 80
 MAX_WRITEUP = 2000
+DISCORD_HOSTS = frozenset({"discord.com", "ptb.discord.com", "canary.discord.com",
+                           "discordapp.com"})
+MAX_URL = 300
 
 
 def is_manual(p: dict[str, Any]) -> bool:
@@ -94,10 +105,40 @@ def parse_start(value: Any) -> datetime:
     return start.astimezone(timezone.utc)
 
 
+def parse_proof_url(value: Any) -> str | None:
+    """An https://discord.com/channels/... message link, or None when blank."""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    if len(text) > MAX_URL:
+        raise ValueError(f"Discord URL is longer than {MAX_URL} characters")
+    parts = urlsplit(text)
+    if parts.scheme != "https" or (parts.hostname or "").lower() not in DISCORD_HOSTS \
+            or not parts.path.startswith("/channels/") or parts.username or parts.password:
+        raise ValueError("Discord URL must be a message link like "
+                         "https://discord.com/channels/<server>/<channel>/<message>")
+    return text
+
+
+def parse_punch(value: Any, start: datetime) -> str | None:
+    """A punched-in time strictly before ``start`` (UTC ISO), or None when blank."""
+    if value is None or not str(value).strip():
+        return None
+    try:
+        punched = parse_start(value)
+    except ValueError:
+        raise ValueError(f"punched-in time {value!r} is not a date and time with a timezone") \
+            from None
+    if punched >= start:
+        raise ValueError("the punched-in time must be before the game started")
+    return db.iso(punched)
+
+
 def create_manual_pick(conn: sqlite3.Connection, *, origin: str, sport: Any, bet_type: Any,
                        description: Any, book: Any, american: Any, units: Any, starts_at: Any,
                        tier: Any = None, writeup: Any = None, event: Any = None,
                        result: Any = None, publish_backfill: bool = False,
+                       punched_at: Any = None, proof_url: Any = None,
                        now: datetime | None = None) -> dict[str, Any]:
     """Log and sign off one of Captain HZ's own plays; returns the ledger row.
 
@@ -128,6 +169,11 @@ def create_manual_pick(conn: sqlite3.Connection, *, origin: str, sport: Any, bet
         raise ValueError("result must be win, loss, push or void")
     if shown is not None and not backfilled:
         raise ValueError("a result can only be logged for a game that has already started")
+    punch = parse_punch(punched_at, start)
+    proof = parse_proof_url(proof_url)
+    if (punch or proof) and not backfilled:
+        raise ValueError("a punched-in time or Discord link is only for a play logged after "
+                         "its game started; this one is punched in now")
     card = normalize_tier(tier)
     note = (writeup or "").strip() if isinstance(writeup, str) else ""
     if len(note) > MAX_WRITEUP:
@@ -146,6 +192,7 @@ def create_manual_pick(conn: sqlite3.Connection, *, origin: str, sport: Any, bet
         "signoff_by": OPERATOR, "signoff_at": ts, "tier": card, "tier_set_at": ts,
         "discord_writeup": note or None, "writeup_source": "edited" if note else None,
         "backfilled": int(backfilled), "publish_backfill": int(backfilled and bool(publish_backfill)),
+        "punched_at": punch, "proof_url": proof,
     }
     if backfilled:
         row["hitl_reason"] = f"Manual {BET_LABELS[kind].lower()} backfilled by {OPERATOR} {ts}"
@@ -227,3 +274,13 @@ def delete_backfill(conn: sqlite3.Connection, pick_id: str) -> dict[str, Any]:
         conn.execute("DELETE FROM ledger_picks WHERE pick_id = ?", (pick_id,))
     ledger._journal(pick_id, "BACKFILL_DELETED", reversal)
     return p
+
+
+def set_backfill_punch(conn: sqlite3.Connection, pick_id: str, punched_at: Any,
+                       proof_url: Any) -> dict[str, Any]:
+    """Set, change or clear a backfill's pre-game punched-in time and Discord link."""
+    p = _backfill(conn, pick_id, "given a punched-in time")
+    start = db.parse_ts(p["commence_time"])
+    db.update_pick(conn, pick_id, punched_at=parse_punch(punched_at, start),
+                   proof_url=parse_proof_url(proof_url))
+    return db.get_pick(conn, pick_id)  # type: ignore[return-value]

@@ -290,6 +290,8 @@ p { margin: 0; }
 .c-clv { order: 6; flex-grow: 1; }
 .c-in, .c-game { font-size: 12.5px; color: var(--ink-2); flex: 1 0 auto; white-space: nowrap; }
 .c-in { order: 7; color: var(--violet); }
+.proof { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.proof:hover { text-decoration-style: solid; }
 /* a backfilled play has no punch time: an ink-2 label in a dashed box instead of violet ribbon ink */
 .bf {
   display: inline-block; padding: 2px 5px 1px; border: 1.5px dashed var(--ink-2); border-radius: 2px; color: var(--ink-2);

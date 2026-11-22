@@ -239,7 +239,7 @@ PICK_COLUMNS: tuple[str, ...] = (
     "net_units", "origin", "settled_at", "model_prob", "analysis",
     "payout_units", "signoff_by", "signoff_at", "signoff_hash", "dispatched_at", "dispatch_ref",
     "discord_writeup", "writeup_source", "tier", "tier_set_at", "source", "bet_type",
-    "backfilled", "publish_backfill",
+    "backfilled", "publish_backfill", "punched_at", "proof_url",
 )
 
 SOURCE_PIPELINE = "pipeline"       # found by the AI pipeline (scan -> Captain HZ sign-off)
@@ -268,6 +268,8 @@ MIGRATIONS: tuple[tuple[str, str, str], ...] = (
     ("ledger_picks", "bet_type", "TEXT NOT NULL DEFAULT 'straight'"),  # straight | parlay
     ("ledger_picks", "backfilled", "INTEGER NOT NULL DEFAULT 0"),      # manual, logged after start
     ("ledger_picks", "publish_backfill", "INTEGER NOT NULL DEFAULT 0"),  # opted into the public site
+    ("ledger_picks", "punched_at", "TIMESTAMP"),      # backfill: Captain HZ's pre-game post time
+    ("ledger_picks", "proof_url", "TEXT"),            # backfill: link to that Discord message
 )
 
 # Before tiers existed every signed-off pick went to the free Discord, so a

@@ -22,6 +22,8 @@ API (JSON):
                                       manual pick (Void any time, the rest once it has started)
     POST /api/picks/{id}/public       {"publish": true | false} puts a backfilled manual play on or
                                       off the public site
+    POST /api/picks/{id}/punch        {"punched_at": UTC ISO | null, "proof_url": url | null} sets
+                                      a backfill's pre-game Discord post time (before the game)
     POST /api/picks/{id}/delete       {"confirm": true} deletes a backfilled manual play (only those)
     POST /api/picks/manual            logs Captain HZ's own straight bet or parlay, signed off:
                                       {"sport", "bet_type", "pick", "book", "odds", "units",
@@ -77,7 +79,7 @@ MAX_BODY = 16 * 1024
 SCHEDULE_HOUR, SCHEDULE_MINUTE = 9, 0
 PICK_ACTION = re.compile(
     r"^/api/picks/(PK-[0-9a-f]{6,40})/"
-    r"(approve|decline|undo|writeup|tier|units|grade|public|delete)$")
+    r"(approve|decline|undo|writeup|tier|units|grade|public|punch|delete)$")
 
 
 # ==========================================================================
@@ -222,6 +224,9 @@ class DeskApp:
                     view = desk.grade(conn, pick_id, body.get("result"))
                 elif action == "public":
                     view = desk.set_public(conn, pick_id, body.get("publish"))
+                elif action == "punch":
+                    view = desk.set_punch(conn, pick_id, body.get("punched_at"),
+                                          body.get("proof_url"))
                 elif action == "delete":
                     if body.get("confirm") is not True:
                         raise HttpError(400, 'send {"confirm": true} to delete a backfill')

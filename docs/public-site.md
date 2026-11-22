@@ -6,7 +6,7 @@ The page shows, in order:
 - **The clock:** your office footage, the hook and Join the Discord.
 - **Open free plays:** today's and upcoming free plays as time cards.
 - **The rack:** totals that lead with picks, units, record and CLV; the free vs premium split; and every settled pick.
-- **How a pick gets on the rack.** AI desk picks and Captain HZ's own plays, parlays included, go on the same record. A play he logged after its game started shows **BACKFILLED** in place of its punch time.
+- **How a pick gets on the rack.** AI desk picks and Captain HZ's own plays, parlays included, go on the same record. A play he logged after its game started shows the pre-game time of his original Discord post (a link to that post when he gave one), or **BACKFILLED** when there's no pre-game time. The record is sorted by game start, newest first.
 - **Premium.**
 - **The footer:** age line, helplines, not financial advice and the affiliate disclosure.
 

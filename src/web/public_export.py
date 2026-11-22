@@ -19,7 +19,10 @@ The one exception is a backfilled manual play (logged after its start) that
 Captain HZ opted in (``publish_backfill``). It goes into the settled record
 only, never today's free card, with ``"backfilled": true`` so the site labels
 it BACKFILLED instead of showing a punch time. Backfills left unchecked stay
-on the desk.
+on the desk. A backfill's ``posted_at`` is the pre-game time Captain HZ entered
+for his original Discord post (always before ``starts_at``), with ``proof_url``
+linking that message when he gave one, or null when he entered no time: its
+real logging time is after the game and is never published as a punch time.
 
 Every pick is rebuilt field by field from a whitelist, and the whole document is
 validated against ``schemas/public_export_schema.json`` (every object closed,
@@ -48,7 +51,9 @@ from src.core.tiers import TIER_FREE, TIER_PREMIUM, effective_tier
 from src.web import desk
 from templates.discord_templates import HONEST_TAGLINE
 
-SCHEMA_VERSION = 3              # 2: source, bet_type; event may be null. 3: backfilled
+SCHEMA_VERSION = 4              # 2: source, bet_type, null event. 3: backfilled.
+                                # 4: proof_url; a backfill's posted_at is its own pre-game
+                                #    punch time or null; settled is ordered by game start
 PUBLIC_DIR = db.ROOT / "public_export"
 EXPORT_NAME = "data.json"
 SCHEMA_PATH = db.ROOT / "schemas" / "public_export_schema.json"
@@ -109,9 +114,16 @@ def _base(p: dict[str, Any]) -> dict[str, Any]:
         "odds_decimal": round(float(p["offered_decimal"]), 3),
         "units": round(float(p.get("kelly_units") or 0.0), 2),
         "starts_at": db.iso(db.parse_ts(p["commence_time"])),
-        "posted_at": db.iso(db.parse_ts(p["signoff_at"])),
+        "posted_at": _posted_at(p),
         "backfilled": bool(p.get("backfilled")),
     }
+
+
+def _posted_at(p: dict[str, Any]) -> str | None:
+    """The punch time: the sign-off, or for a backfill its entered pre-game time (else None)."""
+    if p.get("backfilled"):
+        return db.iso(db.parse_ts(p["punched_at"])) if p.get("punched_at") else None
+    return db.iso(db.parse_ts(p["signoff_at"]))
 
 
 def free_play(p: dict[str, Any]) -> dict[str, Any]:
@@ -132,6 +144,7 @@ def settled_pick(p: dict[str, Any]) -> dict[str, Any]:
         "clv_percent": (None if p.get("clv_percent") is None
                         else round(float(p["clv_percent"]), 2)),
         "settled_at": db.iso(db.parse_ts(p["settled_at"])),
+        "proof_url": p.get("proof_url") if p.get("backfilled") else None,
     })
     return v
 
@@ -152,8 +165,11 @@ def build_public_export(conn: sqlite3.Connection, now: datetime | None = None) -
     since = db.iso(day_start)
     today = [r for r in rows if r["result"] == "UNSETTLED" and effective_tier(r) == TIER_FREE
              and r["commence_time"] >= since and not r.get("backfilled")]
+    # by game start, newest first: a backfill logged today lands on its own date
     settled = sorted((r for r in rows if r["result"] in PUBLIC_RESULT and r.get("settled_at")),
-                     key=lambda r: (r["settled_at"], r["pick_id"]))
+                     key=lambda r: (r["commence_time"], r["settled_at"], r["pick_id"]),
+                     reverse=True)
+    settled_times = sorted(r["settled_at"] for r in settled)
     doc = {
         "schema_version": SCHEMA_VERSION,
         "generated_at": db.iso(now),
@@ -167,10 +183,10 @@ def build_public_export(conn: sqlite3.Connection, now: datetime | None = None) -
             "overall": _stats(settled),
             "free": _stats([r for r in settled if effective_tier(r) == TIER_FREE]),
             "premium": _stats([r for r in settled if effective_tier(r) == TIER_PREMIUM]),
-            "first_settled_at": settled[0]["settled_at"] if settled else None,
-            "last_settled_at": settled[-1]["settled_at"] if settled else None,
+            "first_settled_at": settled_times[0] if settled_times else None,
+            "last_settled_at": settled_times[-1] if settled_times else None,
         },
-        "settled": [settled_pick(r) for r in reversed(settled)],
+        "settled": [settled_pick(r) for r in settled],
     }
     check_public_export(doc)
     return doc

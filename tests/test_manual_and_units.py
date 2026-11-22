@@ -268,7 +268,8 @@ def test_export_includes_only_opted_in_backfills_with_the_flag(conn) -> None:
     assert shown_open["pick_id"] not in text                 # open backfills never go on the card
     (settled,) = doc["settled"]
     assert settled["id"] == shown["pick_id"] and settled["backfilled"] is True
-    assert settled["posted_at"] > settled["starts_at"]       # the real logging time, not a fake one
+    assert settled["posted_at"] is None                      # no pre-game time entered: none shown
+    assert settled["proof_url"] is None
     assert [p["id"] for p in doc["free_card"]["plays"]] == [live["pick_id"]]
     assert doc["free_card"]["plays"][0]["backfilled"] is False
     assert doc["record"]["overall"]["picks"] == 1 and doc["record"]["overall"]["record"] == "1-0-0"
@@ -315,7 +316,7 @@ def test_manual_plays_reach_the_public_export_with_source_and_bet_type(conn) -> 
     assert plays[parlay["pick_id"]]["market"] == "Parlay"
     assert plays[parlay["pick_id"]]["event"] is None and plays[parlay["pick_id"]]["pick"] == \
         "Celtics ML + Over 221.5"
-    assert doc["schema_version"] == 3
+    assert doc["schema_version"] == 4
     assert plays[parlay["pick_id"]]["backfilled"] is False
     assert validate(doc, load_schema(pe.SCHEMA_PATH))[0] == []
     assert not _keys(doc) & PRIVATE_FIELDS
@@ -601,3 +602,136 @@ def test_http_backfill_toggle_and_delete_refresh_the_public_export(server, tmp_p
     status, out = _post(f"{base}/api/picks/manual", live)
     status, out = _post(f"{base}/api/picks/{out['pick']['pick_id']}/delete", {"confirm": True})
     assert status == 409 and "only backfills" in out["error"]
+
+
+# ==========================================================================
+# A backfill's pre-game punched-in time, and the record's order
+# ==========================================================================
+PROOF = "https://discord.com/channels/111/222/333"
+
+
+def test_backfill_with_a_pre_game_punch_time_and_proof(conn) -> None:
+    start = NOW - timedelta(hours=20)
+    punched = db.iso(start - timedelta(hours=2))
+    v = _manual(conn, hours=-20, result="win", publish="on", punched_at=punched, proof_url=PROOF)
+    row = db.get_pick(conn, v["pick_id"])
+    assert row["backfilled"] == 1 and row["punched_at"] == punched and row["proof_url"] == PROOF
+    assert row["signoff_at"] == db.iso(NOW)                  # the real logging time is kept
+    assert v["punched_at"] == punched and v["proof_url"] == PROOF
+    (s,) = pe.build_public_export(conn, NOW)["settled"]
+    assert s["backfilled"] is True and s["posted_at"] == punched and s["proof_url"] == PROOF
+    assert s["posted_at"] < s["starts_at"]
+    assert validate(pe.build_public_export(conn, NOW), load_schema(pe.SCHEMA_PATH))[0] == []
+
+
+@pytest.mark.parametrize("offset", [timedelta(0), timedelta(minutes=1), timedelta(hours=30)])
+def test_punch_time_must_be_before_the_game(conn, offset) -> None:
+    start = NOW - timedelta(hours=20)
+    with pytest.raises(desk.DeskError, match="before the game started") as exc:
+        _manual(conn, hours=-20, punched_at=db.iso(start + offset))
+    assert exc.value.status == 400 and db.count_picks(conn) == 0
+
+
+@pytest.mark.parametrize("url", ["http://discord.com/channels/1/2/3",
+                                 "https://evil.com/channels/1/2/3",
+                                 "https://discord.com.evil.com/channels/1",
+                                 "javascript:alert(1)",
+                                 "https://discord.com/invite/abc",
+                                 "https://u:p@discord.com/channels/1"])
+def test_proof_url_must_be_a_discord_message_link(conn, url) -> None:
+    with pytest.raises(desk.DeskError, match="Discord URL must be") as exc:
+        _manual(conn, hours=-20, proof_url=url)
+    assert exc.value.status == 400
+
+
+def test_punch_time_refused_on_a_play_logged_before_its_game(conn) -> None:
+    with pytest.raises(desk.DeskError, match="only for a play logged after"):
+        _manual(conn, punched_at=db.iso(NOW + timedelta(hours=1)))
+    with pytest.raises(desk.DeskError, match="only for a play logged after"):
+        _manual(conn, proof_url=PROOF)
+    assert db.count_picks(conn) == 0
+
+
+def test_edit_an_existing_backfills_punch_time(conn) -> None:
+    v = _manual(conn, hours=-20, result="loss", publish="on")
+    pid, start = v["pick_id"], NOW - timedelta(hours=20)
+    assert pe.build_public_export(conn, NOW)["settled"][0]["posted_at"] is None
+    first = db.iso(start - timedelta(hours=3))
+    e = desk.set_punch(conn, pid, first, PROOF, NOW)
+    assert e["punched_at"] == first and e["proof_url"] == PROOF and e["backfilled"]
+    s = pe.build_public_export(conn, NOW)["settled"][0]
+    assert (s["posted_at"], s["proof_url"], s["backfilled"]) == (first, PROOF, True)
+    with pytest.raises(desk.DeskError, match="before the game started"):
+        desk.set_punch(conn, pid, db.iso(start), None, NOW)
+    assert db.get_pick(conn, pid)["punched_at"] == first      # a refused edit changes nothing
+    second = db.iso(start - timedelta(minutes=5))
+    desk.set_punch(conn, pid, second, None, NOW)
+    s = pe.build_public_export(conn, NOW)["settled"][0]
+    assert s["posted_at"] == second and s["proof_url"] is None
+    desk.set_punch(conn, pid, None, None, NOW)                 # cleared: back to BACKFILLED
+    assert pe.build_public_export(conn, NOW)["settled"][0]["posted_at"] is None
+    desk.set_public(conn, pid, False, NOW)                     # toggle and delete still work
+    assert pid not in json.dumps(pe.build_public_export(conn, NOW))
+    desk.delete_backfill(conn, pid, NOW)
+    assert db.get_pick(conn, pid) is None
+
+
+def test_punch_edit_refused_for_picks_that_are_not_backfills(conn) -> None:
+    _record(conn, _pick("PK-g00000000001"))
+    desk.approve(conn, "PK-g00000000001", NOW)
+    live = _manual(conn)
+    for pid in ("PK-g00000000001", live["pick_id"]):
+        with pytest.raises(desk.DeskError, match="only backfills") as exc:
+            desk.set_punch(conn, pid, db.iso(NOW - timedelta(days=1)), None, NOW)
+        assert exc.value.status == 409
+        assert db.get_pick(conn, pid)["punched_at"] is None
+
+
+def test_every_public_posted_at_is_before_its_game(conn) -> None:
+    _manual(conn, hours=-30, result="win", publish="on")
+    _manual(conn, hours=-40, result="loss", publish="on",
+            punched_at=db.iso(NOW - timedelta(hours=41)))
+    live = _manual(conn, hours=1)
+    desk.grade(conn, live["pick_id"], "win", NOW + timedelta(hours=3))
+    doc = pe.build_public_export(conn, NOW + timedelta(hours=3))
+    assert len(doc["settled"]) == 3
+    for s in doc["settled"]:
+        assert s["posted_at"] is None or s["posted_at"] < s["starts_at"]
+
+
+def test_settled_record_is_ordered_by_game_start(conn) -> None:
+    """A backfill logged today for last week lands at last week, not at the top."""
+    _record(conn, _pick("PK-ab0000000001", hours=-50), _pick("PK-ab0000000002", hours=-26))
+    for pid, hours in (("PK-ab0000000001", -50), ("PK-ab0000000002", -26)):
+        db.update_pick(conn, pid, hitl_status=HITL_APPROVED, signoff_by="Captain HZ",
+                       signoff_at=db.iso(NOW + timedelta(hours=hours - 1)), tier="FREE")
+        Ledger(conn, LIVE).settle_position(pid, "WIN", NOW + timedelta(hours=hours + 3))
+    old = _manual(conn, hours=-24 * 7, result="win", publish="on", pick="Last week ML")
+    recent = _manual(conn, hours=-2, result="loss", publish="on", pick="Two hours ago ML")
+    doc = pe.build_public_export(conn, NOW)
+    order = [s["id"] for s in doc["settled"]]
+    assert order == [recent["pick_id"], "PK-ab0000000002", "PK-ab0000000001", old["pick_id"]]
+    rec = doc["record"]
+    assert rec["first_settled_at"] == min(s["settled_at"] for s in doc["settled"])
+    assert rec["last_settled_at"] == max(s["settled_at"] for s in doc["settled"])
+    tr = desk.tracker(conn, LIVE, NOW)
+    assert [v["pick_id"] for v in tr["settled"]] == order      # the desk's list matches
+    curve = [c["pick_id"] for c in tr["curve"]]                 # the curve keeps settlement order
+    assert curve.index("PK-ab0000000001") < curve.index(old["pick_id"])
+
+
+def test_http_punch_route(server, tmp_path) -> None:
+    app, base = server
+    start = db.utcnow() - timedelta(days=2)
+    form = {"sport": "NBA", "bet_type": "straight", "pick": "Knicks -3.5", "book": "FanDuel",
+            "odds": "-110", "units": 1, "starts_at": db.iso(start), "tier": "free",
+            "result": "win", "publish": True}
+    status, out = _post(f"{base}/api/picks/manual", form)
+    pid = out["pick"]["pick_id"]
+    punched = db.iso(start - timedelta(hours=1))
+    status, out = _post(f"{base}/api/picks/{pid}/punch", {"punched_at": punched, "proof_url": PROOF})
+    assert status == 200 and out["pick"]["punched_at"] == punched
+    public = json.loads((tmp_path / "public" / "data.json").read_text(encoding="utf-8"))
+    assert (public["settled"][0]["posted_at"], public["settled"][0]["proof_url"]) == (punched, PROOF)
+    status, out = _post(f"{base}/api/picks/{pid}/punch", {"punched_at": db.iso(start)})
+    assert status == 400 and "before the game" in out["error"]
