@@ -9,7 +9,7 @@ related_targets: []
 
 ## Scope and mode
 
-Persuade. The static public site for Breeze Bets at `site/`, ready for Cloudflare Pages or GitHub Pages, reading `data.json` (the public export, schema v1). It has one page and is built phone-first.
+Persuade. The static public site for Breeze Bets at `site/`, ready for Cloudflare Pages or GitHub Pages, reading `data.json` (the public export). It has one page and is built phone-first.
 
 ## Audience, job, action
 
@@ -44,26 +44,28 @@ Persuade. The static public site for Breeze Bets at `site/`, ready for Cloudflar
 
 ## Direction contract
 
-THESIS: Every pick is an office time card: punched in before the game, punched out with its result, never pulled from the rack. The page refuses the capper template of a neon "lock" hero over a row of glowing pick cards and a win-rate banner.
+Replaced the Punch Clock world (2026-11-22) at Captain HZ's request: "our new high-trust fintech Brand System. We're moving from our previous heavy dark green styling to an open, high-contrast light-first layout."
+
+THESIS: The record is a clean, open statement: every pick a white card on a light ground, every result a row of a proof table anyone can read. It refuses the dark capper template (neon on black, glowing pick cards, a win-rate banner) and the old heavy green wall.
 
 OWN-WORLD:
-- **Ground:** enamel time-clock green owns the page, as the wall and clock housing.
-- **Cards:** manila card stock for free plays and pink card stock for premium, with printed ruled columns.
-- **Ink:** violet ribbon ink for punched times, red ribbon ink for losses, near-black print for everything set.
-- **Rack:** steel rack slots hold the record.
-- **Type:** condensed office-form grotesque for printed labels, a machine-print mono for times and numbers, and a plain humanist sans for write-ups.
+- **Ground:** Ground #F6F7F9 everywhere; Pure #FFFFFF cards with a 1px Hairline #E2E5EC border and a 6px radius, lifted by the border, not by shadow.
+- **Ink:** Obsidian #09090B for headings and figures, Slate #525866 for secondary text, Mist #EFF1F5 for quiet fills, inactive pills and zebra rows.
+- **Signal:** Signal Ultramarine #2E44FF is the one accent: Discord buttons, the active filter, links and verifiable punch times. Graphite #181B20 marks Premium.
+- **Results:** Emerald Ink #0F7A4D on #ECFDF3 for wins and gains, Crimson Ink #C81E2B on #FEF2F2 for losses, each with a 1px border in its ink.
+- **Type:** Sofia Sans only, sentence case, tight display tracking, tabular figures for every number.
 
 STORY:
-- **Understand:** an AI agent team runs the desk, and Captain HZ punches in every straight bet before the game.
-- **Believe:** the rack keeps every result, free and premium.
+- **Understand:** an AI agent team runs the desk, and Captain HZ signs off every pick before the game.
+- **Believe:** every result, free and premium, stays on the public record, and the punch times can be checked.
 - **Do:** Join the Discord.
 
 FIRST VIEWPORT:
-- **Phone:** a compact plate across the top holds BREEZE BETS and a small Join button. Below it, the clock housing spans the width, with the footage (or the live clock) in its window. Under the window sit the one-line hook and the tagline. At the bottom, the first free-play card rises out of the clock's slot, its violet punch and pick visible, with its Join the Discord tab.
-- **Desktop:** the clock on the left and the card rack on the right.
-- **Primary action:** Join the Discord, on the plate and on the card's tab.
+- **Phone:** a white header bar with the Breeze Bets wordmark and an ultramarine Join Discord button. Below it, the footage (or the live clock) in a white framed media card, the hook in Obsidian at 40px, the lede, and the full-width ultramarine Join button; the first free-play card starts below the fold line.
+- **Desktop:** media and hook on the left, the open free-play cards on the right.
+- **Primary action:** Join the Discord, in the header, under the hook and on every free-play card.
 
-FORM: Punch Clock, candidate 6 of my ordered list (bet slip, trading card, racing form, broadcast ticker, split-flap board, punch-clock time cards, coach's chalkboard). seed:85d4d427227d5e5f. Raises: one element outranks each card (from Illuminated Initial); settled cards never leave the rack (from Matchbook Drawer); time is the page's axis (from Daylight Section); new punches land as one stamp, once (from ANSI Nightboard). Signature interaction: a card punched since your last visit gets the stamp landing once; with reduced motion, it is simply there.
+FORM: seed: none (pinned). "Set the global background to --bg-canvas", "metrics, Open Free Plays, and table rows are explicitly wrapped in card components with --bg-card, --border-subtle, and a flat border-radius", "Discord buttons and call-to-actions use the Signal Ultramarine", "alternate rows of --bg-card with --fill-interactive". Signature interaction: a free play punched in since your last visit fades its punch time up once; with reduced motion, it is simply there.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 

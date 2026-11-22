@@ -1,415 +1,304 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-19T00:00:00Z",
+  "generatedAt": "2026-11-22T00:00:00Z",
   "title": "Design System: Breeze Bets",
   "extensions": {
     "colorMeta": {
-      "wall": {
+      "bg-canvas": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#F6F7F9",
+        "tonalRamp": [
+          "#454546",
+          "#7B7C7C",
+          "#B1B2B3",
+          "#F6F7F9",
+          "#F8F9FA",
+          "#FAFBFC",
+          "#FCFDFD",
+          "#FEFEFE"
+        ]
+      },
+      "bg-card": {
+        "role": "neutral",
+        "displayName": "Pure",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#474747",
+          "#808080",
+          "#B8B8B8",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      },
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "Obsidian",
+        "canonical": "#09090B",
+        "tonalRamp": [
+          "#030303",
+          "#040406",
+          "#060608",
+          "#09090B",
+          "#464648",
+          "#848485",
+          "#BABABB",
+          "#E6E6E7"
+        ]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Slate",
+        "canonical": "#525866",
+        "tonalRamp": [
+          "#17191D",
+          "#292C33",
+          "#3B3F49",
+          "#525866",
+          "#7D828C",
+          "#A8ACB2",
+          "#CFD0D4",
+          "#EEEEF0"
+        ]
+      },
+      "brand-accent": {
         "role": "primary",
-        "displayName": "Enamel Wall Green",
-        "canonical": "#2F5D4F",
+        "displayName": "Signal Ultramarine",
+        "canonical": "#2E44FF",
         "tonalRamp": [
-          "#1F2E29",
-          "#314E45",
-          "#417163",
-          "#529E87",
-          "#7CB6A5",
-          "#A6C9BE",
-          "#CEDED9",
-          "#F0F4F3"
+          "#0D1347",
+          "#172280",
+          "#2131B8",
+          "#2E44FF",
+          "#6273FF",
+          "#96A2FF",
+          "#C4CBFF",
+          "#EAECFF"
         ]
       },
-      "wall-deep": {
+      "brand-accent-hover": {
         "role": "primary",
-        "displayName": "Wall Shadow Green",
-        "canonical": "#23473C",
+        "displayName": "Ultramarine, Pressed",
+        "canonical": "#1F33E0",
         "tonalRamp": [
-          "#1F2E29",
-          "#314F46",
-          "#407263",
-          "#519F87",
-          "#7BB7A5",
-          "#A6C9BF",
-          "#CEDED9",
-          "#F0F4F3"
+          "#090E3F",
+          "#101A70",
+          "#1625A1",
+          "#1F33E0",
+          "#5766E8",
+          "#8F99F0",
+          "#C0C6F6",
+          "#E9EBFC"
         ]
       },
-      "wall-floor": {
-        "role": "primary",
-        "displayName": "Floor Green",
-        "canonical": "#1B3A31",
-        "tonalRamp": [
-          "#1E2E2A",
-          "#2F5047",
-          "#3F7464",
-          "#4EA28A",
-          "#78BAA7",
-          "#A4CBC0",
-          "#CDDFDA",
-          "#F0F4F3"
-        ]
-      },
-      "housing": {
-        "role": "primary",
-        "displayName": "Clock Housing Green",
-        "canonical": "#285143",
-        "tonalRamp": [
-          "#1F2E29",
-          "#314F45",
-          "#407261",
-          "#519F84",
-          "#7BB7A3",
-          "#A6C9BD",
-          "#CEDED9",
-          "#F0F4F3"
-        ]
-      },
-      "glass": {
+      "border-subtle": {
         "role": "neutral",
-        "displayName": "Clock Glass",
-        "canonical": "#0F1C17",
+        "displayName": "Hairline",
+        "canonical": "#E2E5EC",
         "tonalRamp": [
-          "#202D28",
-          "#324D43",
-          "#436F5E",
-          "#559B80",
-          "#7EB49F",
-          "#A8C7BB",
-          "#CFDED8",
-          "#F0F4F3"
+          "#3F4042",
+          "#717276",
+          "#A3A5AA",
+          "#E2E5EC",
+          "#E9ECF1",
+          "#F0F2F6",
+          "#F7F8FA",
+          "#FCFCFD"
         ]
       },
-      "steel": {
-        "role": "neutral",
-        "displayName": "Steel",
-        "canonical": "#A9AFB2",
-        "tonalRamp": [
-          "#252727",
-          "#3D4142",
-          "#555B5D",
-          "#717A7E",
-          "#949B9E",
-          "#B5B9BB",
-          "#D5D7D8",
-          "#F2F2F3"
-        ]
-      },
-      "steel-hi": {
-        "role": "neutral",
-        "displayName": "Steel Highlight",
-        "canonical": "#D5D9DA",
-        "tonalRamp": [
-          "#252728",
-          "#3D4143",
-          "#555C5E",
-          "#717C7F",
-          "#939C9F",
-          "#B4BABB",
-          "#D5D7D8",
-          "#F2F2F3"
-        ]
-      },
-      "steel-lo": {
-        "role": "neutral",
-        "displayName": "Steel Shadow",
-        "canonical": "#7D8487",
-        "tonalRamp": [
-          "#252727",
-          "#3E4042",
-          "#565A5C",
-          "#737A7C",
-          "#959A9D",
-          "#B5B8BA",
-          "#D5D7D7",
-          "#F2F2F2"
-        ]
-      },
-      "card": {
-        "role": "secondary",
-        "displayName": "Manila Card Stock",
-        "canonical": "#E8DCB5",
-        "tonalRamp": [
-          "#322C1B",
-          "#574C28",
-          "#806E33",
-          "#B5983B",
-          "#C8B26A",
-          "#D3C69C",
-          "#E3DDCA",
-          "#F5F4EF"
-        ]
-      },
-      "card-lit": {
-        "role": "secondary",
-        "displayName": "Lit Manila",
-        "canonical": "#F1E7C6",
-        "tonalRamp": [
-          "#342D19",
-          "#5B4E25",
-          "#86712D",
-          "#BE9D32",
-          "#CFB663",
-          "#D7C998",
-          "#E5DEC8",
-          "#F6F4EF"
-        ]
-      },
-      "card-rule": {
-        "role": "secondary",
-        "displayName": "Manila Rule",
-        "canonical": "#BBA977",
-        "tonalRamp": [
-          "#2E2A1F",
-          "#4F4731",
-          "#726541",
-          "#9E8A51",
-          "#B7A77B",
-          "#C9C0A6",
-          "#DEDACE",
-          "#F4F3F0"
-        ]
-      },
-      "premium": {
-        "role": "secondary",
-        "displayName": "Premium Pink Stock",
-        "canonical": "#EBC4B9",
-        "tonalRamp": [
-          "#331F1A",
-          "#593227",
-          "#824231",
-          "#B85438",
-          "#CB7D67",
-          "#D5A79A",
-          "#E4CFC9",
-          "#F6F0EF"
-        ]
-      },
-      "premium-rule": {
-        "role": "secondary",
-        "displayName": "Pink Rule",
-        "canonical": "#C99A8D",
-        "tonalRamp": [
-          "#2E221E",
-          "#503730",
-          "#734A3F",
-          "#A1604F",
-          "#B98779",
-          "#CAADA5",
-          "#DFD1CE",
-          "#F4F1F0"
-        ]
-      },
-      "ink": {
-        "role": "neutral",
-        "displayName": "Ribbon Black",
-        "canonical": "#2B2620",
-        "tonalRamp": [
-          "#2A2723",
-          "#464039",
-          "#645A4F",
-          "#897967",
-          "#A69A8C",
-          "#BFB8B0",
-          "#DAD7D3",
-          "#F3F2F1"
-        ]
-      },
-      "ink-2": {
-        "role": "neutral",
-        "displayName": "Faded Ink",
-        "canonical": "#5A5143",
-        "tonalRamp": [
-          "#2A2723",
-          "#464139",
-          "#645C4F",
-          "#897C67",
-          "#A69C8C",
-          "#BFB9B0",
-          "#DAD7D3",
-          "#F3F2F1"
-        ]
-      },
-      "ink-2-on-premium": {
-        "role": "neutral",
-        "displayName": "Faded Ink on Pink",
-        "canonical": "#6A3B32",
-        "tonalRamp": [
-          "#2E211E",
-          "#503530",
-          "#74473F",
-          "#A15C4E",
-          "#B98379",
-          "#CAABA5",
-          "#DFD0CE",
-          "#F4F1F0"
-        ],
-        "note": "Not a separate :root token: --ink-2 is rescoped to this value on .premium-card."
-      },
-      "violet": {
-        "role": "tertiary",
-        "displayName": "Violet Ribbon Ink",
-        "canonical": "#4B3C8F",
-        "tonalRamp": [
-          "#201D2F",
-          "#342E52",
-          "#463B77",
-          "#5A49A7",
-          "#8274BE",
-          "#AAA2CD",
-          "#D0CCE0",
-          "#F1F0F5"
-        ]
-      },
-      "red": {
-        "role": "tertiary",
-        "displayName": "Red Ribbon Ink",
-        "canonical": "#A62D25",
-        "tonalRamp": [
-          "#341A18",
-          "#5C2723",
-          "#88312B",
-          "#C1382E",
-          "#D26760",
-          "#D99A96",
-          "#E6C9C7",
-          "#F6EFEF"
-        ]
-      },
-      "cream": {
-        "role": "neutral",
-        "displayName": "Cream",
-        "canonical": "#F1E9CF",
-        "tonalRamp": [
-          "#322D1A",
-          "#584D27",
-          "#816E31",
-          "#B79938",
-          "#CAB368",
-          "#D4C79B",
-          "#E3DDC9",
-          "#F5F4EF"
-        ]
-      },
-      "mist": {
+      "fill-interactive": {
         "role": "neutral",
         "displayName": "Mist",
-        "canonical": "#BCDCC6",
+        "canonical": "#EFF1F5",
         "tonalRamp": [
-          "#1F2D24",
-          "#324E3B",
-          "#427051",
-          "#549C6A",
-          "#7DB58E",
-          "#A7C8B1",
-          "#CFDED3",
-          "#F0F4F2"
+          "#434345",
+          "#78787A",
+          "#ACAEB0",
+          "#EFF1F5",
+          "#F3F4F8",
+          "#F7F8FA",
+          "#FBFBFC",
+          "#FDFEFE"
         ]
       },
-      "wall-hairline": {
+      "fill-interactive-hover": {
         "role": "neutral",
-        "displayName": "Wall Hairline",
-        "canonical": "rgba(196, 214, 203, .35)"
+        "displayName": "Mist, Hover",
+        "canonical": "#E4E7EE",
+        "tonalRamp": [
+          "#404143",
+          "#727477",
+          "#A4A6AB",
+          "#E4E7EE",
+          "#EBEDF2",
+          "#F2F3F6",
+          "#F7F8FA",
+          "#FCFDFD"
+        ]
+      },
+      "brand-badge-premium": {
+        "role": "secondary",
+        "displayName": "Graphite",
+        "canonical": "#181B20",
+        "tonalRamp": [
+          "#070809",
+          "#0C0E10",
+          "#111317",
+          "#181B20",
+          "#525458",
+          "#8C8D90",
+          "#BEBFC1",
+          "#E8E8E9"
+        ]
+      },
+      "win-text": {
+        "role": "tertiary",
+        "displayName": "Emerald Ink",
+        "canonical": "#0F7A4D",
+        "tonalRamp": [
+          "#042216",
+          "#083D26",
+          "#0B5837",
+          "#0F7A4D",
+          "#4B9B7A",
+          "#87BCA6",
+          "#BCDACD",
+          "#E7F2ED"
+        ]
+      },
+      "win-bg": {
+        "role": "tertiary",
+        "displayName": "Emerald Wash",
+        "canonical": "#ECFDF3",
+        "tonalRamp": [
+          "#424744",
+          "#767E7A",
+          "#AAB6AF",
+          "#ECFDF3",
+          "#F1FEF6",
+          "#F6FEF9",
+          "#FAFEFC",
+          "#FDFFFE"
+        ]
+      },
+      "loss-text": {
+        "role": "tertiary",
+        "displayName": "Crimson Ink",
+        "canonical": "#C81E2B",
+        "tonalRamp": [
+          "#38080C",
+          "#640F16",
+          "#90161F",
+          "#C81E2B",
+          "#D65660",
+          "#E48E95",
+          "#F0C0C4",
+          "#FAE8EA"
+        ]
+      },
+      "loss-bg": {
+        "role": "tertiary",
+        "displayName": "Crimson Wash",
+        "canonical": "#FEF2F2",
+        "tonalRamp": [
+          "#474444",
+          "#7F7979",
+          "#B7AEAE",
+          "#FEF2F2",
+          "#FEF5F5",
+          "#FEF8F8",
+          "#FFFBFB",
+          "#FFFEFE"
+        ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Hero hook only (64 to 92px at 1080px and up); the premium card heading reuses it in ink."
+        "purpose": "The hero hook only; 52 to 68px from 1080px."
       },
       "display-wide": {
         "displayName": "Display, wide",
-        "purpose": "Hero hook from 1080px."
-      },
-      "key-wide": {
-        "displayName": "Key, wide",
-        "purpose": "Plate name from 760px; time-card keys from 1080px."
+        "purpose": "The hero hook from 1080px."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Section heads on the wall, uppercase condensed."
+        "purpose": "Section heads."
+      },
+      "headline-premium": {
+        "displayName": "Premium Heading",
+        "purpose": "The premium card's heading, in white."
+      },
+      "figure-lead": {
+        "displayName": "Lead Figure",
+        "purpose": "Totals: picks, net units, record (28px on phones)."
+      },
+      "figure-punch": {
+        "displayName": "Punched Time",
+        "purpose": "The punched-in time on a free-play card."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Pick name on a time card (Sofia Sans 800)."
+        "purpose": "A pick's name on a free-play card; the wordmark."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Odds, book and units on a card; secondary totals."
+      },
+      "body-lead": {
+        "displayName": "Lede",
+        "purpose": "The hero lede."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Ledes and prose; write-ups 16px capped at 62ch."
+        "purpose": "Prose; write-ups at 16px capped at 62ch."
       },
-      "body-writeup": {
-        "displayName": "Write-up",
-        "purpose": "Card write-ups and how-it-works copy, 62ch max."
+      "row": {
+        "displayName": "Row Pick",
+        "purpose": "A settled pick's name in the record."
       },
-      "body-note": {
-        "displayName": "Note",
-        "purpose": "Section notes and the game line."
+      "body-small": {
+        "displayName": "Small",
+        "purpose": "Section notes, filter pills, secondary buttons and the footer."
       },
-      "body-meta": {
+      "meta": {
         "displayName": "Meta",
-        "purpose": "Card metadata, tier lines, early-sample note."
-      },
-      "sign": {
-        "displayName": "Sign-off",
-        "purpose": "The tagline: once in the hero, once in the footer."
-      },
-      "label-chip": {
-        "displayName": "Chip Label",
-        "purpose": "Tier chips and inline ledger labels."
+        "purpose": "Card headers, game lines, tier lines, table cells."
       },
       "label": {
-        "displayName": "Printed Label",
-        "purpose": "Card-print headers, column heads, dt keys; uppercase, tracked."
+        "displayName": "Label",
+        "purpose": "Metric labels, column heads, dt keys; sentence case."
       },
-      "numeral-punch": {
-        "displayName": "Punched Time",
-        "purpose": "The violet punched-in time, the one dominant element per card."
-      },
-      "numeral": {
-        "displayName": "Machine Numeral",
-        "purpose": "Odds, units, totals, tier records; tabular figures."
-      },
-      "numeral-small": {
-        "displayName": "Small Numeral",
-        "purpose": "Decimal odds, ledger cells, timestamps."
+      "badge": {
+        "displayName": "Badge",
+        "purpose": "Result badges (uppercase) and tier chips (sentence case)."
       }
     },
     "shadows": [
       {
-        "name": "lift",
-        "value": "0 14px 28px -14px rgba(8, 20, 16, .7), 0 2px 4px -2px rgba(8, 20, 16, .5)",
-        "purpose": "The one elevation: paper and the housing resting on the wall."
-      },
-      {
-        "name": "window-recess",
-        "value": "inset 0 0 0 1px #4E5558, inset 0 10px 24px rgba(0, 0, 0, .55)",
-        "purpose": "Clock window only."
-      },
-      {
-        "name": "throat-recess",
-        "value": "inset 0 3px 5px rgba(0, 0, 0, .7)",
-        "purpose": "Card slot at the housing foot, phones only."
-      },
-      {
-        "name": "ink-bleed",
-        "value": "text-shadow: .4px .25px 0 rgba(75, 60, 143, .45), 0 0 1px rgba(75, 60, 143, .35)",
-        "purpose": "Violet punched time reads as ribbon ink."
+        "name": "primary-hover",
+        "value": "0 6px 14px -8px rgba(46, 68, 255, .55)",
+        "purpose": "Only under a hovered primary button, with a 1px rise. Cards carry no shadow."
       }
     ],
     "motion": [
       {
         "name": "ease-out-quint",
         "value": "cubic-bezier(.16, 1, .3, 1)",
-        "purpose": "Join hover lift (.18s) and the stamp landing."
+        "purpose": "Button hover (.18s) and the punch fade-up."
       },
       {
         "name": "punch-in",
-        "value": "0.46s cubic-bezier(.16, 1, .3, 1) 0.35s both; rotate(-1.5deg) scale(1.35) to scale(1), opacity .35 to 1, blur 2px to 0",
-        "purpose": "Once, on a card punched since the last visit; removed under prefers-reduced-motion."
+        "value": "0.5s cubic-bezier(.16, 1, .3, 1) 0.3s both; translateY(6px), opacity 0, blur 3px to rest",
+        "purpose": "Once, on a free play punched in since the last visit; removed under prefers-reduced-motion."
       },
       {
         "name": "color-swap",
-        "value": "background .18s",
-        "purpose": "Ink tab and buttons turning violet on hover."
+        "value": "background-color .15s to .18s",
+        "purpose": "Buttons and filter pills."
       }
     ],
     "breakpoints": [
@@ -424,134 +313,128 @@
       {
         "name": "desktop",
         "value": "1080px"
+      },
+      {
+        "name": "record-table",
+        "value": "1160px"
       }
     ]
   },
   "components": [
     {
-      "name": "Join Button",
+      "name": "Primary Button",
       "kind": "button",
-      "refersTo": "button-join",
-      "description": "Primary action on the wall: manila stock with the lift; rises 2px on hover.",
-      "html": "<a class=\"ds-btn-join\" href=\"#\">Join the Discord for free plays</a>",
-      "css": ".ds-btn-join{display:inline-block;padding:14px 18px 13px;text-align:center;text-decoration:none;background:var(--card,#E8DCB5);color:var(--ink,#2B2620);border-radius:6px;box-shadow:0 14px 28px -14px rgba(8,20,16,.7),0 2px 4px -2px rgba(8,20,16,.5);font:850 21px/1 \"Sofia Sans Extra Condensed\",\"Arial Narrow\",sans-serif;text-transform:uppercase;letter-spacing:.05em;transition:transform .18s cubic-bezier(.16,1,.3,1),background .18s}.ds-btn-join:hover{transform:translateY(-2px);background:#F1E7C6}.ds-btn-join:active{transform:translateY(0)}.ds-btn-join:focus-visible{outline:3px solid var(--cream,#F1E9CF);outline-offset:3px}"
+      "refersTo": "button-primary",
+      "description": "Every action: ultramarine with a white label; hover deepens, rises 1px and drops a soft ultramarine shadow.",
+      "html": "<a class=\"ds-btn\" href=\"#\">Join the Discord for free plays</a>",
+      "css": ".ds-btn{display:inline-flex;padding:15px 20px;background:#2E44FF;color:#fff;border-radius:6px;text-decoration:none;font:700 17px/1 'Sofia Sans',system-ui,sans-serif;transition:background-color .18s cubic-bezier(.16,1,.3,1),transform .18s cubic-bezier(.16,1,.3,1),box-shadow .18s}.ds-btn:hover{background:#1F33E0;transform:translateY(-1px);box-shadow:0 6px 14px -8px rgba(46,68,255,.55)}.ds-btn:focus-visible{outline:2px solid #2E44FF;outline-offset:2px}"
     },
     {
-      "name": "Join Button, Ink",
-      "kind": "button",
-      "refersTo": "button-join-ink",
-      "description": "Join on pink premium stock: ink with pink text, violet on hover.",
-      "html": "<div style=\"background:#EBC4B9;padding:16px\"><a class=\"ds-btn-ink\" href=\"#\">Ask about premium in the Discord</a></div>",
-      "css": ".ds-btn-ink{display:inline-block;padding:14px 18px 13px;text-decoration:none;background:var(--ink,#2B2620);color:var(--premium,#EBC4B9);border-radius:6px;font:850 21px/1 \"Sofia Sans Extra Condensed\",\"Arial Narrow\",sans-serif;text-transform:uppercase;letter-spacing:.05em;transition:background .18s}.ds-btn-ink:hover{background:var(--violet,#4B3C8F);color:var(--cream,#F1E9CF)}.ds-btn-ink:focus-visible{outline:3px solid var(--violet,#4B3C8F);outline-offset:3px}"
-    },
-    {
-      "name": "Filter",
+      "name": "Filter Pills",
       "kind": "nav",
-      "refersTo": "filter-segment",
-      "description": "Segmented cream-outline control on the wall; the pressed segment fills cream.",
-      "html": "<div style=\"background:#23473C;padding:16px\"><div class=\"ds-filter\" role=\"group\"><button aria-pressed=\"true\">All</button><button aria-pressed=\"false\">Free</button><button aria-pressed=\"false\">Premium</button></div></div>",
-      "css": ".ds-filter{display:inline-flex;border:2px solid var(--cream,#F1E9CF);border-radius:5px;overflow:hidden}.ds-filter button{padding:9px 14px 8px;background:none;border:0;color:var(--cream,#F1E9CF);cursor:pointer;font:800 16px/1 \"Sofia Sans Extra Condensed\",\"Arial Narrow\",sans-serif;text-transform:uppercase;letter-spacing:.08em}.ds-filter button+button{border-left:2px solid var(--cream,#F1E9CF)}.ds-filter button[aria-pressed=\"true\"]{background:var(--cream,#F1E9CF);color:var(--ink,#2B2620)}.ds-filter button:hover:not([aria-pressed=\"true\"]){background:rgba(241,233,207,.12)}.ds-filter button:focus-visible{outline:3px solid var(--cream,#F1E9CF);outline-offset:-5px}"
+      "refersTo": "filter-pill",
+      "description": "Inactive pills in Mist with Slate text; the active one in Ultramarine with white text.",
+      "html": "<div class=\"ds-filter\"><button aria-pressed=\"true\">All</button><button>Free</button><button>Premium</button></div>",
+      "css": ".ds-filter{display:inline-flex;gap:6px}.ds-filter button{padding:8px 16px;border:0;border-radius:999px;background:#EFF1F5;color:#525866;font:700 15px/1 'Sofia Sans',system-ui,sans-serif}.ds-filter button[aria-pressed=true]{background:#2E44FF;color:#fff}"
+    },
+    {
+      "name": "Result Badges",
+      "kind": "chip",
+      "refersTo": "badge-win",
+      "description": "Emerald WIN and Crimson LOSS, each ink on its wash with a 1px ink border; PUSH and VOID neutral.",
+      "html": "<span class=\"ds-b ds-w\">Win</span> <span class=\"ds-b ds-l\">Loss</span> <span class=\"ds-b\">Push</span>",
+      "css": ".ds-b{display:inline-block;min-width:56px;padding:4px 8px;text-align:center;border-radius:999px;border:1px solid #E2E5EC;background:#EFF1F5;color:#525866;font:800 12px/1 'Sofia Sans',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}.ds-w{color:#0F7A4D;background:#ECFDF3;border-color:#0F7A4D}.ds-l{color:#C81E2B;background:#FEF2F2;border-color:#C81E2B}"
     },
     {
       "name": "Tier Chips",
       "kind": "chip",
-      "refersTo": "tier-chip-free",
-      "description": "Free (faded-ink outline) and Premium (solid ink, pink text); they repeat the stock colour, never replace it.",
-      "html": "<div style=\"background:#E8DCB5;padding:12px\"><span class=\"ds-chip ds-chip-free\">Free</span> <span class=\"ds-chip ds-chip-premium\">Premium</span></div>",
-      "css": ".ds-chip{display:inline-block;padding:2px 5px 1px;border-radius:2px;font:800 12px/1 \"Sofia Sans Extra Condensed\",\"Arial Narrow\",sans-serif;text-transform:uppercase;letter-spacing:.1em}.ds-chip-free{border:1.5px solid var(--ink-2,#5A5143);color:var(--ink-2,#5A5143)}.ds-chip-premium{background:var(--ink,#2B2620);color:var(--premium,#EBC4B9)}"
+      "refersTo": "chip-premium",
+      "description": "Free in Mist and Slate; Premium in Graphite and white.",
+      "html": "<span class=\"ds-c\">Free</span> <span class=\"ds-c ds-p\">Premium</span>",
+      "css": ".ds-c{display:inline-block;padding:3px 8px;border-radius:999px;border:1px solid #E2E5EC;background:#EFF1F5;color:#525866;font:700 12px/1.2 'Sofia Sans',system-ui,sans-serif}.ds-p{background:#181B20;border-color:#181B20;color:#fff}"
     },
     {
-      "name": "Result Stamps",
-      "kind": "chip",
-      "refersTo": "result-stamp",
-      "description": "Rotated rubber stamps: WIN violet, LOSS red, PUSH and VOID faded ink.",
-      "html": "<div style=\"background:#E8DCB5;padding:14px;display:flex;gap:10px\"><span class=\"ds-stamp ds-win\">Win</span><span class=\"ds-stamp ds-loss\">Loss</span><span class=\"ds-stamp ds-push\">Push</span></div>",
-      "css": ".ds-stamp{display:inline-block;min-width:50px;padding:3px 5px 2px;text-align:center;border:2px solid currentColor;border-radius:2px;transform:rotate(-2deg);font:850 15px/1 \"Sofia Sans Extra Condensed\",\"Arial Narrow\",sans-serif;text-transform:uppercase;letter-spacing:.1em}.ds-win{color:var(--violet,#4B3C8F)}.ds-loss{color:var(--red,#A62D25)}.ds-push{color:var(--ink-2,#5A5143)}"
-    },
-    {
-      "name": "Time Card",
+      "name": "Free-play Card",
       "kind": "card",
-      "refersTo": "time-card",
-      "description": "Free-play card: printed header, violet punch stamp, pick, ruled grid, ink tab.",
-      "html": "<div style=\"background:#2F5D4F;padding:20px\"><article class=\"ds-card\"><div class=\"ds-print\"><span>Free play</span><span>No. 4F2A91</span></div><p class=\"ds-punch\"><span class=\"ds-key\">In</span><span class=\"ds-time\">10:10 AM</span><span class=\"ds-date\">Nov 19</span></p><h3 class=\"ds-pick\">Jalen Brunson Over 27.5 PTS</h3><dl class=\"ds-grid\"><div><dt>Odds</dt><dd>&minus;115</dd></div><div><dt>Book</dt><dd class=\"ds-book\">FanDuel</dd></div><div><dt>Units</dt><dd>1.00u</dd></div></dl><a class=\"ds-tab\" href=\"#\">Get free plays in the Discord</a></article></div>",
-      "css": ".ds-card{background:var(--card,#E8DCB5);color:var(--ink,#2B2620);border-radius:2px 2px 4px 4px;padding:16px 16px 0;box-shadow:0 14px 28px -14px rgba(8,20,16,.7),0 2px 4px -2px rgba(8,20,16,.5);max-width:420px}.ds-print{display:flex;justify-content:space-between;padding-bottom:6px;border-bottom:2px solid var(--ink-2,#5A5143);font:700 13px/1 \"Sofia Sans Extra Condensed\",\"Arial Narrow\",sans-serif;text-transform:uppercase;letter-spacing:.14em;color:var(--ink-2,#5A5143)}.ds-punch{display:flex;align-items:baseline;gap:10px;margin:12px 0 0;color:var(--violet,#4B3C8F);transform:rotate(-1.5deg);transform-origin:left center;text-shadow:.4px .25px 0 rgba(75,60,143,.45),0 0 1px rgba(75,60,143,.35)}.ds-key{padding:3px 6px 2px;border:2px solid currentColor;border-radius:2px;font:850 17px/1 \"Sofia Sans Extra Condensed\",\"Arial Narrow\",sans-serif;text-transform:uppercase;letter-spacing:.08em}.ds-time{font:700 36px/1 \"Martian Mono\",ui-monospace,monospace;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.ds-date{font:500 13px/1 \"Martian Mono\",ui-monospace,monospace;text-transform:uppercase}.ds-pick{margin:12px 0 0;font:800 25px/1.08 \"Sofia Sans\",system-ui,sans-serif;letter-spacing:-.01em}.ds-grid{display:grid;grid-template-columns:1fr 1.25fr .9fr;margin:12px 0 0;border-top:1.5px solid var(--card-rule,#BBA977);border-bottom:1.5px solid var(--card-rule,#BBA977)}.ds-grid div{padding:8px 8px 9px}.ds-grid div:first-child{padding-left:0}.ds-grid div+div{border-left:1.5px solid var(--card-rule,#BBA977)}.ds-grid dt{font:700 12.5px/1 \"Sofia Sans Extra Condensed\",\"Arial Narrow\",sans-serif;text-transform:uppercase;letter-spacing:.14em;color:var(--ink-2,#5A5143)}.ds-grid dd{margin:5px 0 0;font:700 19px/1.1 \"Martian Mono\",ui-monospace,monospace;letter-spacing:-.02em}.ds-grid dd.ds-book{font:800 19px/1.1 \"Sofia Sans\",system-ui,sans-serif;letter-spacing:0}.ds-tab{display:block;margin:16px -16px 0;padding:14px 16px 13px;border-radius:0 0 4px 4px;background:var(--ink,#2B2620);color:var(--card,#E8DCB5);text-decoration:none;font:850 18px/1 \"Sofia Sans Extra Condensed\",\"Arial Narrow\",sans-serif;text-transform:uppercase;letter-spacing:.06em;transition:background .18s}.ds-tab:hover{background:var(--violet,#4B3C8F)}.ds-tab:focus-visible{outline:3px solid var(--violet,#4B3C8F);outline-offset:3px}"
+      "refersTo": "card",
+      "description": "White card with a Hairline border: header line, punched time, pick, ruled odds / book / units, and the ultramarine tab.",
+      "html": "<article class=\"ds-card\"><p class=\"ds-h\"><span>Free play</span><span>No. F162CF</span></p><p class=\"ds-t\">2:08 AM <small>Nov 22</small></p><h3>Minnesota Timberwolves ML</h3><a class=\"ds-tab\" href=\"#\">Get free plays in the Discord</a></article>",
+      "css": ".ds-card{max-width:420px;padding:16px 18px 18px;background:#fff;border:1px solid #E2E5EC;border-radius:8px;color:#09090B;font-family:'Sofia Sans',system-ui,sans-serif}.ds-h{display:flex;justify-content:space-between;margin:0;padding-bottom:12px;border-bottom:1px solid #E2E5EC;color:#525866;font-size:13px;font-weight:600}.ds-t{margin:14px 0 0;font-size:34px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.ds-t small{font-size:14px;color:#525866}.ds-card h3{margin:12px 0 0;font-size:22px;letter-spacing:-.02em}.ds-tab{display:flex;justify-content:center;margin-top:16px;padding:13px 16px;background:#2E44FF;color:#fff;border-radius:6px;text-decoration:none;font-weight:700}"
     },
     {
-      "name": "Rack Slips in the Steel Pocket",
+      "name": "Record Table",
       "kind": "custom",
-      "refersTo": "steel-pocket",
-      "description": "Settled picks as manila slips held in the steel pocket, the tier printed as a chip; ink sign for gains, red for losses.",
-      "html": "<div class=\"ds-pocket\"><div class=\"ds-slip\"><span class=\"ds-stamp-s ds-win-s\">Win</span><b>Over 221.5</b><span class=\"ds-net\">+0.65u</span></div><div class=\"ds-slip\"><span class=\"ds-stamp-s ds-loss-s\">Loss</span><b>Dallas Cowboys +5.5</b><span class=\"ds-net ds-down\">&minus;2.00u</span></div></div>",
-      "css": ".ds-pocket{padding:8px 8px 0;background:var(--steel-lo,#7D8487);border-radius:4px;max-width:420px}.ds-slip{display:flex;align-items:baseline;gap:4px 8px;margin-bottom:8px;padding:11px 10px 10px;background:var(--card,#E8DCB5);color:var(--ink,#2B2620);border-top:4px solid var(--steel,#A9AFB2);font:800 16.5px/1.2 \"Sofia Sans\",system-ui,sans-serif}.ds-slip b{flex:1}.ds-stamp-s{min-width:50px;padding:3px 5px 2px;text-align:center;border:2px solid currentColor;border-radius:2px;transform:rotate(-2deg);font:850 15px/1 \"Sofia Sans Extra Condensed\",\"Arial Narrow\",sans-serif;text-transform:uppercase;letter-spacing:.1em}.ds-win-s{color:var(--violet,#4B3C8F)}.ds-loss-s{color:var(--red,#A62D25)}.ds-net{font:700 16px/1.2 \"Martian Mono\",ui-monospace,monospace;font-variant-numeric:tabular-nums}.ds-down{color:var(--red,#A62D25)}"
+      "refersTo": "card",
+      "description": "One white card, rows edge to edge alternating Pure and Mist, Hairline rules; a linked punch time in Ultramarine with a drawn icon; BACKFILLED as a Slate pill.",
+      "html": "<table class=\"ds-tb\"><tr><th>Result</th><th>Pick</th><th>Punched in</th></tr><tr><td><span class=\"ds-b2 w\">Win</span></td><td>Denver Nuggets -2.5</td><td>Nov 19, 10:08 PM</td></tr><tr><td><span class=\"ds-b2\">Push</span></td><td>Toronto Raptors +5.5</td><td><span class=\"ds-bf\">Backfilled</span></td></tr><tr><td><span class=\"ds-b2 w\">Win</span></td><td>Memphis Grizzlies -3.5</td><td><a href=\"#\">Nov 15, 11:08 PM</a></td></tr></table>",
+      "css": ".ds-tb{border-collapse:collapse;width:100%;max-width:640px;background:#fff;border:1px solid #E2E5EC;border-radius:8px;overflow:hidden;font:600 14px/1.3 'Sofia Sans',system-ui,sans-serif;color:#09090B}.ds-tb th{padding:12px 16px;text-align:left;color:#525866;font-size:13px;border-bottom:1px solid #E2E5EC}.ds-tb td{padding:12px 16px;border-top:1px solid #E2E5EC}.ds-tb tr:nth-child(odd) td{background:#EFF1F5}.ds-tb a{color:#2E44FF;font-weight:700}.ds-b2{display:inline-block;padding:4px 8px;border-radius:999px;border:1px solid #E2E5EC;background:#EFF1F5;color:#525866;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}.ds-b2.w{color:#0F7A4D;background:#ECFDF3;border-color:#0F7A4D}.ds-bf{display:inline-block;padding:2px 8px;border:1px solid #E2E5EC;border-radius:999px;color:#525866;font-size:12px;font-weight:700}"
     },
     {
-      "name": "Clock Housing and Window",
-      "kind": "custom",
-      "refersTo": "clock-housing",
-      "description": "Green housing with the lift, holding a steel-bezeled glass window and, on phones, the recessed throat.",
-      "html": "<div style=\"background:#2F5D4F;padding:20px\"><div class=\"ds-housing\"><div class=\"ds-window\"></div><div class=\"ds-throat\"></div></div></div>",
-      "css": ".ds-housing{max-width:420px;padding:12px 12px 18px;background:var(--housing,#285143);border-radius:18px 18px 14px 14px;box-shadow:0 14px 28px -14px rgba(8,20,16,.7),0 2px 4px -2px rgba(8,20,16,.5)}.ds-window{aspect-ratio:16/9;border-radius:10px;background:var(--glass,#0F1C17);border:5px solid var(--steel,#A9AFB2);box-shadow:inset 0 0 0 1px #4E5558,inset 0 10px 24px rgba(0,0,0,.55)}.ds-throat{height:14px;margin:18px 6px 0;border-radius:7px;background:#0C1814;box-shadow:inset 0 3px 5px rgba(0,0,0,.7)}"
+      "name": "Premium Card",
+      "kind": "card",
+      "refersTo": "premium-card",
+      "description": "The one dark block: Graphite, white text, ruled facts, an ultramarine CTA.",
+      "html": "<div class=\"ds-pc\"><h2>Premium</h2><p>The full set of plays Captain HZ posts to members before each game.</p><a href=\"#\">Ask about premium in the Discord</a></div>",
+      "css": ".ds-pc{max-width:560px;padding:32px;background:#181B20;color:#fff;border-radius:8px;font-family:'Sofia Sans',system-ui,sans-serif}.ds-pc h2{margin:0;font-size:40px;letter-spacing:-.03em}.ds-pc p{color:rgba(255,255,255,.76)}.ds-pc a{display:inline-flex;padding:15px 20px;background:#2E44FF;color:#fff;border-radius:6px;text-decoration:none;font-weight:700}"
     }
   ],
   "narrative": {
-    "northStar": "The Punch Clock",
-    "overview": "Every pick is an office time card. It is punched in before the game and punched out with its result, and it never leaves the rack. The page is an enamel-green office wall. A green clock housing holds the footage, or the live dial when there is none, behind a steel-bezeled glass window. Manila card stock carries free plays and pink stock carries premium. Violet ribbon ink records punched times and wins, red ribbon ink records losses, and near-black print sets everything else. Flat brushed steel makes the name plate across the top, the slot the cards come out of, and the pocket that holds the record.\n\nThe density is that of an office form: ruled columns, printed condensed labels, machine-printed mono numerals, and one dominant element per card (the violet punched time). Materials stay physical but flat, as solid card stock with a single soft drop to lift it off the wall. Gradients, glows and neon are absent. The page turns down the capper template of a neon \"lock\" hero over a row of glowing pick cards and a win-rate banner.",
+    "northStar": "The Open Ledger",
+    "overview": "The record is a clean, open statement: every pick a white card on a light ground, every result a row of a proof table anyone can read. Light-first and high-contrast, flat white cards lifted by a hairline, Obsidian type and one Signal Ultramarine for actions and links; Emerald and Crimson only report results; Graphite marks Premium. It refuses the dark capper template and the heavy green wall it replaced.",
     "keyCharacteristics": [
-      "Enamel-green wall as the page ground; cream text on the wall, near-black ink on card stock.",
-      "Tier is shown in print, not stock: a Free chip, an ink PREMIUM chip or badge; pink is never a row or slip colour.",
-      "Violet ink is the \"punched\" voice (times, wins, the clock hub); red ink is used only for losses, negatives and \"Started\".",
-      "Condensed uppercase grotesque for print, Martian Mono with tabular figures for every time and number, and Sofia Sans for prose.",
-      "Rubber-stamp marks (outlined, uppercase, rotated 1.5 to 2 degrees) for punches and results.",
-      "One motion signature: the punch stamp lands once on a card punched since your last visit."
+      "Ground #F6F7F9; Pure white cards with a 1px Hairline border and an 8px radius.",
+      "Signal Ultramarine is the only accent: buttons, the active filter, links, verifiable punch times.",
+      "Emerald and Crimson only for results and net units, each ink on its wash with an ink border.",
+      "Graphite marks Premium.",
+      "Sofia Sans only, sentence case, tabular figures.",
+      "One motion: a newly punched free play fades its time up once."
     ],
     "rules": [
       {
-        "name": "The Card Stock Rule",
-        "body": "Every pick and every total is manila stock: time card, tier slip, ledger row. Tier is printed, not dyed: a Free chip, and an ink PREMIUM chip on rows and an ink PREMIUM badge on the premium tier slip. Result is the stamp. Pink stock is reserved for the premium sign-up card, so no row or total is ever tinted in a way that reads like a loss.",
-        "section": "colors"
+        "name": "The One Signal Rule",
+        "section": "colors",
+        "body": "Ultramarine means you can act on this: a button, a link, the active filter. It never colours a heading, a figure or a decoration."
       },
       {
-        "name": "The Ribbon Ink Rule",
-        "body": "Positive values print in ink (near-black) with the sign carrying direction: \"+1.95u\", \"−2.00u\", using a true minus (U+2212). Negatives are red ribbon ink. Zero and missing values (\"—\") stay plain ink. Nothing is green: the wall owns green, so green never means \"up\".",
-        "section": "colors"
+        "name": "The Result Ink Rule",
+        "section": "colors",
+        "body": "Emerald and Crimson only report how a pick finished or which way units moved. PUSH and VOID are neutral; Started is neutral."
       },
       {
-        "name": "The Violet Punch Rule",
-        "body": "Violet is the colour of a recorded time and a win. It is not a general link or accent colour.",
-        "section": "colors"
+        "name": "The Graphite Rule",
+        "section": "colors",
+        "body": "Graphite is Premium's colour and nothing else's."
       },
       {
-        "name": "The Machine Print Rule",
-        "body": "Every time, odds, unit and percentage is set in Martian Mono with tabular figures. Prose numbers inside sentences are the exception.",
-        "section": "typography"
+        "name": "The Tabular Rule",
+        "section": "typography",
+        "body": "Every number uses tabular lining figures so columns line up."
       },
       {
-        "name": "The Printed Label Rule",
-        "body": "Condensed type is always uppercase at weight 700 or more. Small labels (under 20px) are letter-spaced 0.06 to 0.14em; display sizes run tight (0 to 0.05em).",
-        "section": "typography"
+        "name": "The Sentence Case Rule",
+        "section": "typography",
+        "body": "No uppercase labels or eyebrows; only result badges are capitals."
       },
       {
-        "name": "The One Lift Rule",
-        "body": "There is one elevation. Paper on the wall gets the lift, and nothing gets more. Hover raises the Join button by 2px rather than deepening its shadow.",
-        "section": "elevation"
+        "name": "The Hairline Rule",
+        "section": "elevation",
+        "body": "A border lifts a card, never a shadow; no inset, no glow, no text-shadow."
       }
     ],
     "dos": [
-      "Do print the tier (Free chip, ink PREMIUM chip or badge) on manila stock; keep pink for the premium sign-up card only.",
-      "Do print positive values in ink with an explicit \"+\" and negatives in red ink with a true minus (U+2212); leave zero and \"—\" in plain ink.",
-      "Do set every time, odds, unit and percentage in Martian Mono with tabular figures.",
-      "Do keep the punched time the one dominant element on a time card.",
-      "Do use the single lift shadow for paper on the wall, and inset shadow only for the clock window and throat.",
-      "Do keep the tagline to once per place: once in the hero and once as the footer sign-off.",
-      "Do rescope faded ink to the pink-tinted brown (ink-2-on-premium) on pink stock."
+      "Do set every surface from the brand tokens in site/styles.css; tests pin their exact values.",
+      "Do lift cards with the Hairline border alone.",
+      "Do use Ultramarine for every action and link, and for nothing else.",
+      "Do use Emerald and Crimson only for results and net units.",
+      "Do set every number with tabular figures.",
+      "Do keep the motion to the one fade-up on a newly punched free play."
     ],
     "donts": [
-      "Don't use green to mean \"up\" or \"win\". Green is the wall.",
-      "Don't put a one-sided accent bar (border-left or border-top stripe) on a rounded box. The steel top edge on phone ledger rows is a square-cornered rack slot, not an accent stripe.",
-      "Don't add glows, neon, gradients or hard offset shadows; the page refuses the neon \"lock\" capper template.",
-      "Don't use violet as a generic link or accent colour. It means punched or won.",
-      "Don't repeat the tagline within one place, or add kickers or eyebrows above section headlines. Card-print headers belong on card stock only, as the form's printed heading.",
-      "Don't animate anything but the one stamp landing. Honour reduced motion by removing it."
+      "Don't add heavy shadows, glows, gradients, neon or card-stock textures.",
+      "Don't use uppercase eyebrows or kickers above headings.",
+      "Don't colour a whole row or card by result; the badge carries it.",
+      "Don't use Graphite for anything but Premium.",
+      "Don't use a glyph or emoji as an icon; icons are drawn SVG."
     ]
   }
 }

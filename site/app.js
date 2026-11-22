@@ -221,6 +221,9 @@ function renderTiers(doc) {
     : "On the rack from its first result";
 }
 
+// opens-elsewhere indicator for a punch time that links to its Discord post
+const LINK_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" '
+  + 'stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5H2.5v7h7V7M7 2.5h2.5V5M9.5 2.5 5.5 6.5"/></svg>';
 const PROOF = /^https:\/\/(ptb\.|canary\.)?discord(app)?\.com\/channels\//;
 
 // The punched-in cell. A backfill shows the pre-game time of its original Discord post
@@ -233,7 +236,7 @@ function punchCell(p) {
   const note = p.backfilled ? "Posted in Discord before the game; added to the record later" : "";
   const body = p.backfilled && p.proof_url && PROOF.test(p.proof_url)
     ? `<a class="proof" href="${esc(p.proof_url)}" target="_blank" rel="noopener noreferrer"
-         title="${note}. Open the original Discord post.">${stamp}</a>`
+         title="${note}. Open the original Discord post.">${stamp}${LINK_ICON}</a>`
     : p.backfilled ? `<span title="${note}">${stamp}</span>` : stamp;
   return `<span class="lbl">In </span>${body}`;
 }

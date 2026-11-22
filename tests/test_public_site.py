@@ -124,3 +124,91 @@ def test_no_clv_on_the_desk_page() -> None:
     static = ROOT / "static"
     for path in [*static.glob("*.html"), *static.glob("*.js")]:
         assert not CLV_WORDS.findall(path.read_text(encoding="utf-8")), path.name
+
+
+# ==========================================================================
+# The Breeze Bets Brand System: tokens and classes map cleanly
+# ==========================================================================
+BRAND_TOKENS = {
+    "--bg-canvas": "#F6F7F9", "--bg-card": "#FFFFFF", "--text-primary": "#09090B",
+    "--text-secondary": "#525866", "--brand-accent": "#2E44FF", "--border-subtle": "#E2E5EC",
+    "--fill-interactive": "#EFF1F5", "--brand-badge-premium": "#181B20",
+    "--win-text": "#0F7A4D", "--win-bg": "#ECFDF3", "--loss-text": "#C81E2B", "--loss-bg": "#FEF2F2",
+}
+CSS = (SITE / "styles.css").read_text(encoding="utf-8")
+HTML = (SITE / "index.html").read_text(encoding="utf-8")
+JS = (SITE / "app.js").read_text(encoding="utf-8")
+
+
+def _root_tokens() -> dict[str, str]:
+    root = re.search(r":root\s*\{(.*?)\n\}", CSS, re.S).group(1)
+    return {k: v.strip() for k, v in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", root)}
+
+
+def test_brand_tokens_have_the_exact_brand_values() -> None:
+    tokens = _root_tokens()
+    for name, value in BRAND_TOKENS.items():
+        assert tokens.get(name, "").upper() == value, (name, tokens.get(name))
+
+
+def test_every_custom_property_is_defined_and_used() -> None:
+    defined = set(_root_tokens())
+    used = set(re.findall(r"var\((--[\w-]+)", CSS))
+    assert used <= defined, f"undefined: {used - defined}"
+    assert defined <= used, f"defined but never used: {defined - used}"
+
+
+def test_page_ground_cards_and_signal_use_the_brand_tokens() -> None:
+    body = re.search(r"\nbody \{(.*?)\}", CSS, re.S).group(1)
+    assert "background: var(--bg-canvas)" in body and "color: var(--text-primary)" in body
+    for sel in (".card {", ".totals {", ".tier {", ".ledger-wrap {", ".timecard-wrap {"):
+        rule = CSS[CSS.index(sel):CSS.index("}", CSS.index(sel))]
+        assert "var(--bg-card)" in rule and "var(--border-subtle)" in rule, sel
+        radius = re.search(r"border-radius: var\(--radius-card\)", rule)
+        assert radius, sel
+    assert re.search(r"--radius-card:\s*([4-8])px", CSS)
+    buttons = CSS[CSS.index(".plate-join, .btn-join, .tab {"):]
+    assert "background: var(--brand-accent)" in buttons.split("}")[0]
+    assert '.filter button[aria-pressed="true"] { background: var(--brand-accent); color: #FFFFFF; }' in CSS
+    pill = CSS[CSS.index(".filter button {"):]
+    assert "background: var(--fill-interactive); color: var(--text-secondary)" in pill.split("}")[0]
+
+
+def test_results_zebra_and_punch_states_use_their_tokens() -> None:
+    assert ".r-win .stamp { color: var(--win-text); background: var(--win-bg); border-color: var(--win-text); }" in CSS
+    assert ".r-loss .stamp { color: var(--loss-text); background: var(--loss-bg); border-color: var(--loss-text); }" in CSS
+    assert ".ledger tbody tr:nth-child(even) { background: var(--fill-interactive); }" in CSS
+    proof = CSS[CSS.index(".proof {"):].split("}")[0]
+    assert "color: var(--brand-accent)" in proof
+    bf = CSS[CSS.index(".bf {"):].split("}")[0]
+    assert "var(--border-subtle)" in bf and "color: var(--text-secondary)" in bf
+    assert "LINK_ICON" in JS and "<svg" in JS                 # a drawn link indicator, not a glyph
+
+
+def test_no_punch_clock_styling_is_left() -> None:
+    old = ("#2F5D4F", "#23473C", "#1B3A31", "#285143", "#E8DCB5", "#EBC4B9", "#4B3C8F", "#A62D25",
+           "Martian Mono", "Extra Condensed", "--lift", "--wall", "--steel", "--card-rule")
+    for text in (CSS, HTML, JS, (SITE / "favicon.svg").read_text(encoding="utf-8")):
+        assert not [o for o in old if o.lower() in text.lower()]
+    assert not re.search(r"box-shadow:[^;]*(inset|0 14px)", CSS)          # no heavy card-stock lift
+    assert not re.search(r"text-shadow|glow", CSS, re.I)
+
+
+def test_every_css_class_is_used_by_the_page() -> None:
+    markup = HTML + JS
+    dynamic = {"r-win": "r-${", "r-loss": "r-${", "chip-free": "chip-${", "chip-premium": "chip-${"}
+    classes = set(re.findall(r"\.([a-z][a-z0-9-]*)(?=[\s.,:{\[>)])", re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)))
+    classes -= {"woff2", "js"}
+    unused = sorted(c for c in classes
+                    if not re.search(rf"(?<![\w-]){re.escape(c)}(?![\w-])", markup)
+                    and not (c in dynamic and dynamic[c] in JS))
+    assert not unused, unused
+
+
+def test_fonts_referenced_by_the_css_exist_and_none_are_orphaned() -> None:
+    referenced = set(re.findall(r'url\("fonts/([^"]+)"\)', CSS))
+    on_disk = {f.name for f in (SITE / "fonts").glob("*.woff2")}
+    assert referenced == on_disk
+    for href in re.findall(r'rel="preload" href="fonts/([^"]+)"', HTML):
+        assert href in on_disk
+    assert '<meta name="theme-color" content="#F6F7F9">' in HTML
