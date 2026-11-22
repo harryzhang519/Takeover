@@ -26,8 +26,6 @@ Tracker math (all in units):
     ROI %    = net / risked * 100
     win rate = W / (W + L)
     record   = W-L-V, where V counts PUSH and VOID (CANCELLED: game off / DNP)
-    CLV      = average closing line value % over settled picks that have one,
-               and the share of them that beat the close (CLV > 0)
     splits   = by sport, by game lines vs player props, by free vs premium, by
                pipeline vs manual, and by straight vs parlay
 """
@@ -147,7 +145,7 @@ def plain_reason(p: dict[str, Any], a: dict[str, Any] | None = None) -> str:
         if mp.is_backfilled(p):
             where = "on the public site as Backfilled" if p.get("publish_backfill") else "desk only"
             return f"Your own {kind}, backfilled after the start ({where})."
-        return f"Your own {kind}, logged on the desk. No model price, no CLV."
+        return f"Your own {kind}, logged on the desk. No model price."
     a = _analysis(p) if a is None else a
     dec = float(p.get("offered_decimal") or 0.0)
     needs = f"the price needs {_pct(1.0 / dec)}" if dec > 1.0 else "no price"
@@ -207,7 +205,7 @@ def pick_view(p: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
         "delta": (None if projection is None or p.get("line_point") is None
                   else round(float(projection) - float(p["line_point"]), 2)),
         "z": a.get("z"), "result": p.get("result"), "net_units": p.get("net_units"),
-        "settled_at": p.get("settled_at"), "clv_percent": p.get("clv_percent"),
+        "settled_at": p.get("settled_at"),
         "undoable": (p.get("result") == "UNSETTLED" and not p.get("dispatched_at")
                      and (p.get("hitl_status") == HITL_DECLINED
                           or (p.get("hitl_status") == HITL_APPROVED
@@ -502,15 +500,12 @@ def record_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
     v = sum(r["result"] in VOID_RESULTS for r in rows)
     risked = sum(float(r["kelly_units"] or 0.0) for r in rows if r["result"] in ("WIN", "LOSS"))
     net = sum(float(r["net_units"] or 0.0) for r in rows)
-    clv = [float(r["clv_percent"]) for r in rows if r.get("clv_percent") is not None]
     return {
         "wins": w, "losses": lo, "voids": v, "record": f"{w}-{lo}-{v}",
         "risked_units": round(risked, 2), "net_units": round(net, 2),
         "roi_percent": None if risked <= 0 else round(net / risked * 100.0, 2),
         "win_rate": None if w + lo == 0 else round(w / (w + lo) * 100.0, 1),
-        "picks": len(rows), "clv_n": len(clv),
-        "clv_avg": round(sum(clv) / len(clv), 2) if clv else None,
-        "clv_beat_rate": round(sum(c > 0 for c in clv) / len(clv) * 100.0, 1) if clv else None,
+        "picks": len(rows),
     }
 
 

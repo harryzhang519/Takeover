@@ -241,6 +241,7 @@ p { margin: 0; }
 .totals-lead .total { padding: 12px 0 12px; border-bottom: 1.5px solid var(--card-rule); }
 .totals-lead .total:nth-child(odd) { padding-right: 10px; border-right: 1.5px solid var(--card-rule); }
 .totals-lead .total:nth-child(even) { padding-left: 12px; }
+.totals-lead .total:last-child { grid-column: 1 / -1; padding-right: 0; border-right: 0; }
 .total dt { font: 700 13px/1 var(--f-label); text-transform: uppercase; letter-spacing: .14em; color: var(--ink-2); }
 .total dd { margin: 6px 0 0; font: 700 25px/1.05 var(--f-num); letter-spacing: -.03em; }
 .total small { display: block; margin-top: 5px; font: 500 13px/1.3 var(--f-body); letter-spacing: 0; color: var(--ink-2); }
@@ -284,10 +285,9 @@ p { margin: 0; }
 .c-pick { order: 1; flex: 1 1 calc(100% - 96px); min-width: 0; }
 .c-net { order: 2; font: 700 16px/1.2 var(--f-num); text-align: right; }
 .c-tier { order: 3; }
-.c-odds, .c-units, .c-clv { font: 500 12.5px/1.4 var(--f-num); color: var(--ink); }
+.c-odds, .c-units { font: 500 12.5px/1.4 var(--f-num); color: var(--ink); }
 .c-odds { order: 4; }
-.c-units { order: 5; }
-.c-clv { order: 6; flex-grow: 1; }
+.c-units { order: 5; flex-grow: 1; }
 .c-in, .c-game { font-size: 12.5px; color: var(--ink-2); flex: 1 0 auto; white-space: nowrap; }
 .c-in { order: 7; color: var(--violet); }
 .proof { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
@@ -382,7 +382,8 @@ p { margin: 0; }
   .card:first-child { padding-top: 18px; border-radius: 0 0 4px 4px; }
   .plate { padding-block: 12px; }
   .plate-name { font-size: 30px; }
-  .totals-lead { grid-template-columns: repeat(4, 1fr); }
+  .totals-lead { grid-template-columns: repeat(3, 1fr); }
+  .totals-lead .total:last-child { grid-column: auto; }
   .totals-lead .total { border-bottom: 0; padding: 12px 14px !important; border-right: 1.5px solid var(--card-rule); }
   .totals-lead .total:first-child { padding-left: 0 !important; }
   .totals-lead .total:last-child { border-right: 0; }
@@ -394,8 +395,8 @@ p { margin: 0; }
   .btn-more { width: auto; margin-top: 16px; }
 }
 
-/* the record as a 9-column table only once every column fits beside a readable pick */
-@media (min-width: 1240px) {
+/* the record as an 8-column table only once every column fits beside a readable pick */
+@media (min-width: 1160px) {
   .ledger-wrap { padding: 10px; }
   .ledger { border-spacing: 0; background: var(--card); color: var(--ink); }
   .ledger thead { position: static; width: auto; height: auto; overflow: visible; clip: auto; display: table-header-group; }

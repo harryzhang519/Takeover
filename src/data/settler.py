@@ -1,14 +1,12 @@
-"""Automated settlement and closing-line-value harvesting.
+"""Automated settlement, plus the raw closing sharp price of each pick.
 
 update_closing_lines()
     For UNSETTLED picks without a close: refreshes sharp snapshots for games
     about to start (live), then, once a game has started, takes the LAST
     sharp (Pinnacle-first) two-way snapshot at or before tipoff, de-vigs it,
-    and records closing_american, closing_fair_prob and
-    clv_percent = (offered_decimal * closing_fair_prob - 1) * 100.
-    If the closing spread/total sits on a different point than the pick, the
-    close is recorded but CLV is left NULL (prices on different numbers are
-    not comparable).
+    and records closing_american and closing_fair_prob. That is raw market
+    data only: closing line value (``clv_percent``) is no longer calculated
+    or shown anywhere; the column stays in the ledger, untouched, for old rows.
 
 grade_settled_games()
     Resolves UNSETTLED picks via ESPN's public scoreboard (free), falling
@@ -135,28 +133,25 @@ def _closing_for(conn: sqlite3.Connection, pick: dict[str, Any]
 
 def update_closing_lines(conn: sqlite3.Connection, now: datetime | None = None,
                          mock: bool = False) -> dict[str, int]:
-    """Record closing sharp lines and CLV for started, unsettled picks."""
+    """Record the closing sharp price of started, unsettled picks (no CLV is calculated)."""
     now = now or db.utcnow()
     refreshed = 0 if mock else _refresh_pre_tip_snapshots(conn, now)
     clause, params = _origin_clause(mock)
     picks = db.fetch_picks(conn, f"result = 'UNSETTLED' AND closing_fair_prob IS NULL AND "
                                  f"commence_time <= ? AND {clause} AND {db.PIPELINE_SQL}",
                            (db.iso(now), *params))
-    recorded = clv = missing = 0
+    recorded = missing = 0
     for p in picks:
         close = _closing_for(conn, p)
         if close is None:
             missing += 1
             continue
-        american, fair, point = close
-        same_line = p["market_type"] in ("h2h", "kalshi_binary") or point == p["line_point"]
-        clv_pct = round((p["offered_decimal"] * fair - 1.0) * 100, 3) if same_line else None
+        american, fair, _point = close
         db.update_pick(conn, p["pick_id"], closing_american=american,
-                       closing_fair_prob=round(fair, 6), clv_percent=clv_pct)
+                       closing_fair_prob=round(fair, 6))
         recorded += 1
-        clv += clv_pct is not None
     return {"snapshots_refreshed": refreshed, "closes_recorded": recorded,
-            "clv_computed": clv, "no_snapshot": missing}
+            "no_snapshot": missing}
 
 
 # ==========================================================================
@@ -630,7 +625,7 @@ def run_mock_settlement(conn: sqlite3.Connection) -> dict[str, Any]:
     """Settle MOCK picks offline: synthetic closing snapshots + synthetic finals.
 
     Closing lines shorten every picked side by 5 cents (a typical sharp
-    move toward a +EV position) so CLV is exercised; then all mock games are
+    move toward a +EV position) so closing prices are exercised; then all mock games are
     graded as final with fixed scores.
     """
     picks = db.fetch_picks(conn, f"result = 'UNSETTLED' AND origin = ? AND {db.PIPELINE_SQL}",
@@ -682,7 +677,7 @@ def reconcile_pending_bets(conn: sqlite3.Connection, now: datetime | None = None
                            mock_scores: list[GameScore] | None = None,
                            mock_box: dict[tuple[str, str], dict[str, Any]] | None = None
                            ) -> dict[str, Any]:
-    """Reconcile PENDING positions against finals: closing lines + CLV, grading,
+    """Reconcile PENDING positions against finals: closing prices, grading,
     ledger P/L (credited/debited through ``Ledger``) and the resulting bankroll."""
     origin = db.ORIGIN_MOCK if mock else db.ORIGIN_LIVE
     closing = update_closing_lines(conn, now=now, mock=mock)

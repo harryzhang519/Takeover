@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "generated_at": "2026-11-19T19:08:15Z",
   "brand": {
     "name": "Breeze Bets",
@@ -40,10 +40,7 @@
       "risked_units": 5.72,
       "net_units": 1.43,
       "roi_percent": 25.01,
-      "win_rate": 75.0,
-      "clv_n": 4,
-      "clv_avg": -3.36,
-      "clv_beat_rate": 0.0
+      "win_rate": 75.0
     },
     "free": {
       "picks": 4,
@@ -54,10 +51,7 @@
       "risked_units": 5.72,
       "net_units": 1.43,
       "roi_percent": 25.01,
-      "win_rate": 75.0,
-      "clv_n": 4,
-      "clv_avg": -3.36,
-      "clv_beat_rate": 0.0
+      "win_rate": 75.0
     },
     "premium": {
       "picks": 0,
@@ -68,10 +62,7 @@
       "risked_units": 0,
       "net_units": 0,
       "roi_percent": null,
-      "win_rate": null,
-      "clv_n": 0,
-      "clv_avg": null,
-      "clv_beat_rate": null
+      "win_rate": null
     },
     "first_settled_at": "2026-11-15T21:00:06Z",
     "last_settled_at": "2026-11-18T15:08:44Z"
@@ -96,8 +87,6 @@
       "backfilled": false,
       "result": "LOSS",
       "net_units": -2.0,
-      "closing_odds_american": -102,
-      "clv_percent": -1.93,
       "settled_at": "2026-11-18T15:08:44Z",
       "proof_url": null
     },
@@ -120,8 +109,6 @@
       "backfilled": false,
       "result": "WIN",
       "net_units": 0.75,
-      "closing_odds_american": -107,
-      "clv_percent": -3.63,
       "settled_at": "2026-11-17T16:50:15Z",
       "proof_url": null
     },
@@ -144,8 +131,6 @@
       "backfilled": false,
       "result": "WIN",
       "net_units": 0.88,
-      "closing_odds_american": -102,
-      "clv_percent": -5.54,
       "settled_at": "2026-11-16T16:15:16Z",
       "proof_url": null
     },
@@ -168,8 +153,6 @@
       "backfilled": false,
       "result": "WIN",
       "net_units": 1.81,
-      "closing_odds_american": -109,
-      "clv_percent": -2.32,
       "settled_at": "2026-11-15T21:00:06Z",
       "proof_url": null
     }

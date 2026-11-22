@@ -69,11 +69,6 @@ function renderBoard() {
   $("k-record").textContent = s ? s.record : "--";
   $("k-winrate").textContent = s && s.win_rate != null ? `${s.win_rate.toFixed(1)}%` : "--";
   $("k-winrate-n").textContent = s ? `${s.picks} settled pick${s.picks === 1 ? "" : "s"}` : "";
-  const clv = $("k-clv");
-  clv.textContent = s && s.clv_avg != null ? signed(s.clv_avg, 2, "%") : "--";
-  clv.className = s ? tone(s.clv_avg) : "";
-  $("k-clv-n").textContent = !s ? "" : s.clv_n
-    ? `${Math.round((s.clv_beat_rate * s.clv_n) / 100)} of ${s.clv_n} beat the close` : "No closing lines yet";
   $("k-open").textContent = s ? `${s.open_count} / ${units(s.open_units)}` : "--";
   const mode = state.status?.mode;
   document.querySelectorAll(".mode-btn").forEach((b) =>
@@ -400,10 +395,9 @@ function splitRow(name, a, cls = "") {
   return `<tr class="${cls}"><th scope="row">${name}</th><td>${a.record}</td>
     <td>${a.win_rate == null ? "--" : a.win_rate.toFixed(1)}</td><td>${a.risked_units.toFixed(2)}</td>
     <td class="${tone(a.net_units)}">${signed(a.net_units)}</td>
-    <td class="${tone(a.roi_percent)}">${a.roi_percent == null ? "--" : signed(a.roi_percent, 1, "%")}</td>
-    <td class="${tone(a.clv_avg)}">${a.clv_avg == null ? "--" : signed(a.clv_avg, 2, "%")}</td></tr>`;
+    <td class="${tone(a.roi_percent)}">${a.roi_percent == null ? "--" : signed(a.roi_percent, 1, "%")}</td></tr>`;
 }
-const groupRow = (label) => `<tr class="grp"><th scope="rowgroup" colspan="7">${label}</th></tr>`;
+const groupRow = (label) => `<tr class="grp"><th scope="rowgroup" colspan="6">${label}</th></tr>`;
 
 function renderCurve(points) {
   const el = $("curve");
@@ -443,7 +437,7 @@ function histItem(v, badgeKey = v.result) {
     + (v.backfilled ? ` <span class="own" title="${v.publish_backfill ? "On the public site, labeled Backfilled" : "Desk only"}">Backfilled${v.publish_backfill ? "" : " · private"}</span>` : "");
   return `<li title="${esc(v.pick_id)}">${badge(badgeKey)}
     <div><div class="h-label">${esc(v.label)}</div>
-      <div class="h-meta">${tierChip(v.tier)}${own} ${v.league} ${odds(v.offered_american)} ${units(v.units)} ${when ? new Date(when).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}${v.clv_percent != null ? ` <span class="${tone(v.clv_percent)}">CLV ${signed(v.clv_percent, 2, "%")}</span>` : ""}</div>
+      <div class="h-meta">${tierChip(v.tier)}${own} ${v.league} ${odds(v.offered_american)} ${units(v.units)} ${when ? new Date(when).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}</div>
       ${v.gradable && badgeKey === "UNSETTLED" ? gradeButtons(v) : ""}${backfillControls(v)}</div>
     <div class="h-net">${net}</div></li>`;
 }

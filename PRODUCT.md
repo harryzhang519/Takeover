@@ -49,7 +49,7 @@ Verified and math-first. The edge comes from the math: sharp de-vigging, fair-pr
 - **Two sports, two pillars:** NBA and NFL. Game lines and player props are equal pillars.
 - **Exposure rules:** each game has caps for game lines, for player props and for both combined. Approving a pick runs a bankroll check, the same filters as `run_pipeline.py --approve`, and the event caps.
 - **Write-ups:** a local Ollama writes the first draft, with a deterministic template as the fallback. The text uses only grounded facts and never mentions the math (no models, Kelly, probabilities or percentages). Each write-up is 2 to 5 sentences, has no em dashes and ends with `@everyone`.
-- **Verified Ledger:** it counts only signed-off APPROVED picks and reports units risked, net units, ROI, win rate with its sample size, W-L-V, and average closing line value (CLV) with the share of picks that beat the close. It breaks all of that down by free vs premium, by sport, and by game lines vs player props.
+- **Verified Ledger:** it counts only signed-off APPROVED picks and reports units risked, net units, ROI, win rate with its sample size, and W-L-V. It breaks all of that down by free vs premium, by sport, and by game lines vs player props.
 - **Stack:** the desk is Python standard library only, with no build step. The page is plain HTML, CSS and JS in `static/`, and the data lives in SQLite at `data/takeover.db`.
 - **Membership tiers:** free plays and a paid premium membership.
   - **At sign-off:** every pick is tagged FREE (the default) or PREMIUM.

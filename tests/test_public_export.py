@@ -189,11 +189,10 @@ def test_export_shows_only_free_plays_and_the_clean_record(ledger_mix) -> None:
     r = doc["record"]
     assert (r["overall"]["record"], r["overall"]["picks"]) == ("1-1-0", 2)
     assert (r["free"]["record"], r["premium"]["record"]) == ("1-0-0", "0-1-0")
-    assert r["overall"]["clv_avg"] == pytest.approx(0.62, abs=0.01)
-    assert r["free"]["clv_beat_rate"] == 100.0 and r["premium"]["clv_beat_rate"] == 0.0
     by_id = {p["id"]: p for p in doc["settled"]}
     assert by_id["PK-f00000000006"]["result"] == "WIN"
-    assert by_id["PK-f00000000006"]["closing_odds_american"] == -110
+    # the ledger still holds a closing price and CLV on these rows; none of it is published
+    assert "clv" not in json.dumps(doc).lower() and "closing" not in json.dumps(doc).lower()
     assert by_id["PK-f00000000007"]["tier"] == "premium"                 # settled premium: OK
     assert doc["brand"]["tagline"].startswith("Built and run by an AI agent team")
 

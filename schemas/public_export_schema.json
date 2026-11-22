@@ -17,7 +17,7 @@
     "schema_version": {
       "type": "integer",
       "enum": [
-        4
+        5
       ]
     },
     "generated_at": {
@@ -129,10 +129,7 @@
         "risked_units",
         "net_units",
         "roi_percent",
-        "win_rate",
-        "clv_n",
-        "clv_avg",
-        "clv_beat_rate"
+        "win_rate"
       ],
       "additionalProperties": false,
       "properties": {
@@ -167,16 +164,6 @@
           "$ref": "#/definitions/nullable_number"
         },
         "win_rate": {
-          "$ref": "#/definitions/nullable_number"
-        },
-        "clv_n": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "clv_avg": {
-          "$ref": "#/definitions/nullable_number"
-        },
-        "clv_beat_rate": {
           "$ref": "#/definitions/nullable_number"
         }
       }
@@ -312,8 +299,6 @@
         "backfilled",
         "result",
         "net_units",
-        "closing_odds_american",
-        "clv_percent",
         "settled_at",
         "proof_url"
       ],
@@ -411,15 +396,6 @@
         },
         "net_units": {
           "type": "number"
-        },
-        "closing_odds_american": {
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "clv_percent": {
-          "$ref": "#/definitions/nullable_number"
         },
         "settled_at": {
           "$ref": "#/definitions/timestamp"

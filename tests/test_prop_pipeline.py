@@ -440,7 +440,7 @@ def test_mock_settlement_grades_props_from_box_scores(conn, mock_scan) -> None:
         final = MOCK_PLAYER_FINALS[(p["event_id"], player)]
         stat = settler.PROP_MARKETS[p["market_type"]].stat
         assert p["result"] == settler.grade_prop(p, final[stat])
-        assert p["closing_fair_prob"] is not None and p["clv_percent"] is not None
+        assert p["closing_fair_prob"] is not None and p["clv_percent"] is None   # no CLV
         expect = {"WIN": p["kelly_units"] * (p["offered_decimal"] - 1),
                   "LOSS": -p["kelly_units"], "PUSH": 0.0}[p["result"]]
         assert p["net_units"] == pytest.approx(expect, abs=1e-3)

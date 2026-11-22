@@ -1,4 +1,4 @@
-"""Free / premium tiers on signed-off picks, the split Discord cards, and CLV in the tracker.
+"""Free / premium tiers on signed-off picks, the split Discord cards, and the tracker's split.
 
 Every test uses tmp_path for SQLite and OUTBOX output; nothing touches the
 network, data/takeover.db or the real OUTBOX/.
@@ -182,9 +182,9 @@ def test_live_cards_have_no_mock_suffix(tmp_path) -> None:
 
 
 # ==========================================================================
-# Tracker: free / premium split and CLV
+# Tracker: free / premium split (no closing line value anywhere)
 # ==========================================================================
-def test_tracker_splits_by_tier_and_reports_clv(conn) -> None:
+def test_tracker_splits_by_tier_without_clv(conn) -> None:
     led = _record(conn, _pick("PK-d00000000001", units=2.0), _pick("PK-d00000000002", event="ev-2"),
                   _pick("PK-d00000000003", event="ev-3"), _pick("PK-d00000000004", event="ev-4"))
     desk.approve(conn, "PK-d00000000001", now=NOW)
@@ -193,28 +193,26 @@ def test_tracker_splits_by_tier_and_reports_clv(conn) -> None:
     desk.approve(conn, "PK-d00000000004", now=NOW, tier="premium")   # open: not in the record
     for pid, clv in (("PK-d00000000001", 2.5), ("PK-d00000000002", -1.0),
                      ("PK-d00000000003", 4.0)):
-        db.update_pick(conn, pid, clv_percent=clv)
+        db.update_pick(conn, pid, clv_percent=clv)          # old rows may still hold a value
     led.settle_position("PK-d00000000001", "WIN")
     led.settle_position("PK-d00000000002", "LOSS")
     led.settle_position("PK-d00000000003", "LOSS")
     t = desk.tracker(conn, MOCK, NOW)
     s = t["summary"]
-    assert (s["picks"], s["clv_n"]) == (3, 3)
-    assert s["clv_avg"] == pytest.approx(round((2.5 - 1.0 + 4.0) / 3, 2))
-    assert s["clv_beat_rate"] == pytest.approx(66.7)
+    assert s["picks"] == 3
     free, premium = t["by_tier"][TIER_FREE], t["by_tier"][TIER_PREMIUM]
     assert (free["record"], premium["record"]) == ("1-1-0", "0-1-0")
-    assert free["clv_avg"] == pytest.approx(0.75) and free["clv_beat_rate"] == 50.0
+    assert "clv" not in json.dumps(t).lower()                # not in any stat or pick view
     assert premium["net_units"] == pytest.approx(-1.0)
     assert {v["pick_id"]: v["tier"] for v in t["open"]} == {"PK-d00000000004": TIER_PREMIUM}
 
 
-def test_tracker_without_closing_lines_has_no_clv(conn) -> None:
+def test_tracker_summary_has_no_clv_fields(conn) -> None:
     led = _record(conn, _pick("PK-d00000000005"))
     desk.approve(conn, "PK-d00000000005", now=NOW)
     led.settle_position("PK-d00000000005", "WIN")
     s = desk.tracker(conn, MOCK, NOW)["summary"]
-    assert (s["clv_n"], s["clv_avg"], s["clv_beat_rate"]) == (0, None, None)
+    assert s["picks"] == 1 and not [k for k in s if "clv" in k]
 
 
 # ==========================================================================
@@ -314,4 +312,4 @@ def test_http_approve_premium_and_move_tier(server) -> None:
     with urllib.request.urlopen(f"{base}/api/tracker", timeout=10) as r:
         tracker = json.load(r)
     assert set(tracker["by_tier"]) == {TIER_FREE, TIER_PREMIUM}
-    assert "clv_avg" in tracker["summary"]
+    assert "clv_avg" not in tracker["summary"]

@@ -115,7 +115,7 @@ DEFAULT_MAX_EVENTS = 12
 DEFAULT_LOOKAHEAD_HOURS = 6.0
 OUT_STATUSES = frozenset({"out", "doubtful", "injured reserve", "ir", "suspended"})
 QUESTIONABLE = frozenset({"questionable", "day-to-day", "game-time decision", "gtd"})
-PROP_HITL_REASON = "Prop model: Captain HZ sign-off required until prop CLV history exists"
+PROP_HITL_REASON = "Prop model: Captain HZ sign-off required on every prop"
 SIDES = ("Over", "Under")
 
 

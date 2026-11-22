@@ -3,7 +3,7 @@
 Covers: unit edits before and after sign-off, the game-time lock, re-signing,
 the bankroll journal, and that Discord cards, the tracker and the public export
 use the new size; manual straight bets and parlays (validation, the pre-game
-rule, source / bet_type in the ledger and the public schema, no CLV, kept away
+rule, source / bet_type in the ledger and the public schema, kept away
 from the pipeline's settler); manual Win / Loss / Push / Void grading; and the
 HTTP routes. Everything lives in tmp_path; nothing touches data/takeover.db.
 Run: python -m pytest tests/test_manual_and_units.py -v
@@ -316,7 +316,7 @@ def test_manual_plays_reach_the_public_export_with_source_and_bet_type(conn) -> 
     assert plays[parlay["pick_id"]]["market"] == "Parlay"
     assert plays[parlay["pick_id"]]["event"] is None and plays[parlay["pick_id"]]["pick"] == \
         "Celtics ML + Over 221.5"
-    assert doc["schema_version"] == 4
+    assert doc["schema_version"] == 5
     assert plays[parlay["pick_id"]]["backfilled"] is False
     assert validate(doc, load_schema(pe.SCHEMA_PATH))[0] == []
     assert not _keys(doc) & PRIVATE_FIELDS
@@ -336,9 +336,8 @@ def test_manual_premium_stays_out_of_the_export_until_graded(conn) -> None:
     doc = pe.build_public_export(conn, after)
     (row,) = doc["settled"]
     assert row["id"] == v["pick_id"] and row["tier"] == "premium" and row["result"] == "WIN"
-    assert row["clv_percent"] is None and row["closing_odds_american"] is None
     assert row["net_units"] == 3.75                          # 1.5u at +250
-    assert doc["record"]["premium"]["clv_n"] == 0 and doc["record"]["premium"]["clv_avg"] is None
+    assert doc["record"]["premium"]["picks"] == 1
 
 
 def test_manual_pick_signed_after_start_never_exports(conn) -> None:

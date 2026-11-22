@@ -58,7 +58,7 @@ kbd, .num, td, dd, pre, code { font-variant-numeric: tabular-nums; }
 .mode-btn[data-mode="mock"][aria-pressed="true"] { background: var(--status-void); color: var(--bg-obsidian); }
 
 .kpis {
-  display: grid; grid-template-columns: 1.3fr repeat(5, 1fr) 1.2fr; margin: 0;
+  display: grid; grid-template-columns: 1.3fr repeat(4, 1fr) 1.2fr; margin: 0;
 }
 .kpi { padding: 14px 20px 16px; border-right: 1px solid var(--border-hairline); min-width: 0; }
 .kpi:last-child { border-right: 0; }

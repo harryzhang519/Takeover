@@ -246,7 +246,7 @@ An enamel-green office with cream paper stock and two ribbon inks. Colour carrie
 
 ### Tertiary
 - **Violet Ribbon Ink** (violet): punched times, the IN and OUT keys, WIN stamps, the "punched in" ledger column, the clock hub, the dial date, hover on ink buttons, text selection and the caret, and focus rings on card stock.
-- **Red Ribbon Ink** (red): LOSS stamps, negative net units, CLV and ROI, and the "Started" badge. It means only that something went against the pick.
+- **Red Ribbon Ink** (red): LOSS stamps, negative net units and ROI, and the "Started" badge. It means only that something went against the pick.
 
 ### Neutral
 - **Ribbon Black** (ink): all print on card stock, ink buttons and the card tab, the premium chip, and positive values.
@@ -286,7 +286,7 @@ All three are variable WOFF2 files, self-hosted in `site/fonts/` and split into 
 - **Label** (condensed 700, 12.5 to 13px, 0.14em, uppercase): card-print headers, column heads (dt and th), and helpline keys. Button and chip labels use the same family at 800 to 850 with 0.06 to 0.1em tracking.
 - **Numeral, punch** (Martian Mono 700, clamp(28px, 7.9vw, 38px), -0.03em): the punched-in time.
 - **Numeral** (Martian Mono 700, 19 to 32px, -0.02 to -0.03em): odds, units, totals, tier records.
-- **Numeral, small** (Martian Mono 500, 12 to 14px; 12.5px in phone rack slips): decimal odds, ledger odds, units, CLV, and timestamps.
+- **Numeral, small** (Martian Mono 500, 12 to 14px; 12.5px in phone rack slips): decimal odds, ledger odds, units and timestamps.
 
 ### Named Rules
 **The Machine Print Rule.** Every time, odds, unit and percentage is set in Martian Mono with tabular figures. Prose numbers inside sentences are the exception.
@@ -297,7 +297,7 @@ All three are variable WOFF2 files, self-hosted in `site/fonts/` and split into 
 
 Phone-first, single column, with a 16px gutter and 72px between sections. At 760px the gutter becomes 32px and the section gap 104px. At 1080px the front becomes a two-column grid (1.2fr / minmax(360px, .8fr), 48px gap, max 1280px): the clock sticks on the left (top 24px) and the card rack scrolls on the right. Lower sections cap at 1200px, centred. The footer base plate splits into two columns at the same width.
 
-On phones the first free-play card overlaps the bottom of the clock (-24px) and rises out of a dark "throat" slot, so the open-plays heading is screen-reader-only there. From 760px a flat steel pocket lip (10px tall, with a steel-lo underline) replaces the throat and the heading shows. The ledger is a stacked slip per row on phones: the result stamp sits absolutely 8px from the left in a 70px margin, the cells wrap with a 4px 8px gap, the pick wraps, and inline labels name CLV, In and Game. From 760px it becomes a real table, and the labels hide. Premium facts stack on phones and become three ruled columns from 560px. Tier slips also go to two columns from 560px.
+On phones the first free-play card overlaps the bottom of the clock (-24px) and rises out of a dark "throat" slot, so the open-plays heading is screen-reader-only there. From 760px a flat steel pocket lip (10px tall, with a steel-lo underline) replaces the throat and the heading shows. The ledger is a stacked slip per row on phones: the result stamp sits absolutely 8px from the left in a 70px margin, the cells wrap with a 4px 8px gap, the pick wraps, and inline labels name In and Game. From 1160px it becomes a real 8-column table, and the labels hide. Premium facts stack on phones and become three ruled columns from 560px. Tier slips also go to two columns from 560px.
 
 ## Elevation & Depth
 
@@ -344,7 +344,7 @@ An outlined IN key (2px currentColor, 2px corners, condensed 850) beside the tim
 WIN, LOSS, PUSH or VOID in a 2px currentColor box at least 50px wide, rotated -2 degrees, condensed 850 at 15px. WIN is violet, LOSS is red, and PUSH and VOID are faded ink. The "Started" badge on a live card uses the same form at 1.5px in red.
 
 ### Rack slip and table
-Each settled pick is a slip in its tier's stock. On phones it is a flex-wrapped, square-cornered slip with a 4px steel top lip (the rack slot) and no radius, the stamp in a 70px left margin, the net right-aligned in mono, and odds, units, CLV, punched-in and game time at 12.5px. From 760px it becomes a table on manila: condensed faded-ink column heads over a 2px rule, and 3px steel rules between rows. Premium rows fill pink. Numbers are right-aligned mono. "Punched in" is violet.
+Each settled pick is a slip in its tier's stock. On phones it is a flex-wrapped, square-cornered slip with a 4px steel top lip (the rack slot) and no radius, the stamp in a 70px left margin, the net right-aligned in mono, and odds, units, punched-in and game time at 12.5px. From 1160px it becomes a table on manila: condensed faded-ink column heads over a 2px rule, and 3px steel rules between rows. Every row is manila; the chip names the tier. Numbers are right-aligned mono. "Punched in" is violet.
 
 ### Steel pocket
 The rack holder: a flat steel-lo frame with 4px corners and an 8px inset (10px from 760px) that frames the ledger like a wall rack.

@@ -183,12 +183,6 @@ function totalCell(label, value, extra = "", cls = "") {
   return `<div class="total ${cls}"><dt>${label}</dt><dd>${value}${extra}</dd></div>`;
 }
 
-function clvLine(s) {
-  if (!s.clv_n) return "No closing lines yet";
-  const beat = Math.round((s.clv_beat_rate * s.clv_n) / 100);
-  return `${beat} of ${s.clv_n} beat the close`;
-}
-
 function renderTotals(doc) {
   const s = doc.record.overall;
   const box = $("totals");
@@ -204,7 +198,6 @@ function renderTotals(doc) {
       ${totalCell("Picks", s.picks)}
       ${totalCell("Net units", `<span class="${tone(s.net_units)}">${sign(s.net_units, 2, "u")}</span>`)}
       ${totalCell("Record", s.record, `<small>W-L-V</small>`)}
-      ${totalCell("CLV", `<span class="${tone(s.clv_avg)}">${sign(s.clv_avg, 2, "%")}</span>`, `<small>${esc(clvLine(s))}</small>`)}
     </dl>
     <dl class="totals-second">
       ${totalCell("ROI", s.roi_percent == null ? "—" : sign(s.roi_percent, 1, "%"))}
@@ -218,7 +211,7 @@ function renderTiers(doc) {
   const tier = (name, cls, s) => `<div class="tier ${cls}">
       <p class="tier-name">${name}</p>
       <p class="tier-rec">${s.record}</p>
-      <p class="tier-line"><span class="${tone(s.net_units)}">${sign(s.net_units, 2, "u")}</span> · CLV <span class="${tone(s.clv_avg)}">${sign(s.clv_avg, 2, "%")}</span> · ${s.picks} pick${s.picks === 1 ? "" : "s"}</p>
+      <p class="tier-line"><span class="${tone(s.net_units)}">${sign(s.net_units, 2, "u")}</span> · ${s.picks} pick${s.picks === 1 ? "" : "s"}</p>
     </div>`;
   $("tiers").innerHTML = doc.record.overall.picks
     ? tier("Free plays", "tier-free", doc.record.free) + tier("Premium", "tier-premium", doc.record.premium)
@@ -254,7 +247,6 @@ function row(p) {
     <td class="num c-odds">${odds(p.odds_american)}</td>
     <td class="num c-units">${units(p.units)}</td>
     <td class="num c-net ${tone(p.net_units)}">${sign(p.net_units, 2, "u")}</td>
-    <td class="num c-clv ${tone(p.clv_percent)}"><span class="lbl">CLV </span>${sign(p.clv_percent, 2, "%")}</td>
     <td class="c-in">${punchCell(p)}</td>
     <td class="c-game"><span class="lbl">Game </span><time datetime="${esc(p.starts_at)}">${esc(F_STAMP.format(new Date(p.starts_at)))}</time></td>
   </tr>`;
@@ -310,7 +302,7 @@ async function load() {
     const res = await fetch(dataUrl(), { cache: "no-store" });
     if (!res.ok) throw new Error(`${res.status}`);
     const doc = await res.json();
-    if (![1, 2, 3, 4].includes(doc.schema_version)) throw new Error("unknown schema");
+    if (![1, 2, 3, 4, 5].includes(doc.schema_version)) throw new Error("unknown schema");
     state.doc = doc;
     renderAll(doc);
   } catch {

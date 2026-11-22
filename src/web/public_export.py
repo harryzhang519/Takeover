@@ -4,7 +4,7 @@ What gets in (LIVE ledger only, never MOCK or seeded data), pipeline picks and
 Captain HZ's own manual plays and parlays alike (``source``, ``bet_type``):
 
     free_card  today's signed-off FREE plays, the same picks as the free Discord card
-    record     settled stats (picks, units, W-L-V, ROI, CLV) overall, free and premium
+    record     settled stats (picks, units, W-L-V, ROI, win rate) overall, free and premium
     settled    every settled signed-off pick, free and premium, newest first
 
 What never gets in: pending picks, declined or rejected picks, open (unsettled)
@@ -51,15 +51,16 @@ from src.core.tiers import TIER_FREE, TIER_PREMIUM, effective_tier
 from src.web import desk
 from templates.discord_templates import HONEST_TAGLINE
 
-SCHEMA_VERSION = 4              # 2: source, bet_type, null event. 3: backfilled.
+SCHEMA_VERSION = 5              # 2: source, bet_type, null event. 3: backfilled.
                                 # 4: proof_url; a backfill's posted_at is its own pre-game
-                                #    punch time or null; settled is ordered by game start
+                                #    punch time or null; settled is ordered by game start.
+                                # 5: no closing line value (clv_*, closing_odds_american)
 PUBLIC_DIR = db.ROOT / "public_export"
 EXPORT_NAME = "data.json"
 SCHEMA_PATH = db.ROOT / "schemas" / "public_export_schema.json"
 BRAND = "Breeze Bets"
 STATS_KEYS = ("picks", "wins", "losses", "voids", "record", "risked_units", "net_units",
-              "roi_percent", "win_rate", "clv_n", "clv_avg", "clv_beat_rate")
+              "roi_percent", "win_rate")
 PUBLIC_RESULT = {"WIN": "WIN", "LOSS": "LOSS", "PUSH": "PUSH", "CANCELLED": "VOID"}
 _EVERYONE = re.compile(r"\s*@everyone\s*$")
 
@@ -139,10 +140,6 @@ def settled_pick(p: dict[str, Any]) -> dict[str, Any]:
     v.update({
         "result": PUBLIC_RESULT[p["result"]],
         "net_units": round(float(p.get("net_units") or 0.0), 2),
-        "closing_odds_american": (None if p.get("closing_american") is None
-                                  else int(p["closing_american"])),
-        "clv_percent": (None if p.get("clv_percent") is None
-                        else round(float(p["clv_percent"]), 2)),
         "settled_at": db.iso(db.parse_ts(p["settled_at"])),
         "proof_url": p.get("proof_url") if p.get("backfilled") else None,
     })

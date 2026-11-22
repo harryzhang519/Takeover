@@ -74,7 +74,7 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
      - **Punched-in time:** if you posted the play in Discord before the game, enter that time under **Punched in** (it must be before the game's start) and, if you have it, the **Discord message URL** (a `https://discord.com/channels/…` link). You can add or change both later from the backfill's **Punched in** line in its expanded row or ledger line; clearing the time puts the site back to BACKFILLED. The play stays `backfilled`, and its real logging time stays in `signoff_at`.
      - **Changing your mind:** a backfill's expanded row (or its line in **Open official plays** / **Settled**) has the same **Include on public site** checkbox, and switching it rewrites `public_export/data.json`.
      - **Deleting a mistake:** **Delete backfill** (after a confirmation) removes the play from the ledger, its stats and, if it was published, the public export. Only backfills can be deleted. Every pick logged before its game, AI desk or manual, stays for good. The bankroll journal keeps a `BACKFILL_DELETED` row that reverses the play's cash effect.
-   - **What's different from desk picks:** no model price, no EV, no closing line (CLV stays empty) and none of the AI desk's mandates, only the 10.00u cap. The stake still counts against the bankroll. The ledger stores `source = manual` and `bet_type = straight | parlay`; desk picks are `pipeline` / `straight`.
+   - **What's different from desk picks:** no model price, no EV, no closing price and none of the AI desk's mandates, only the 10.00u cap. The stake still counts against the bankroll. The ledger stores `source = manual` and `bet_type = straight | parlay`; desk picks are `pipeline` / `straight`.
    - **Units, card and undo** work the same as on desk picks and lock at game time. Undo keeps your write-up.
    - **Grading:** **Settle final scores** never touches manual picks. Grade them yourself with **Win**, **Loss**, **Push** or **Void**, on the expanded row or in **Open official plays**. Win, Loss and Push open once the game has started; **Void** works any time, for a game that's called off. A graded pick is part of the record and can't be undone.
 5. **Discord cards:**
@@ -112,9 +112,8 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
    - **ROI:** net units ÷ units risked.
    - **Win rate:** W ÷ (W + L).
    - **Record:** W-L-V, where V counts pushes and voids.
-   - **CLV (closing line value):** settlement records each pick's price against the sharp closing line. The desk shows the average CLV % and how many picks beat the close. Positive CLV over a decent sample is the best early sign of a real edge, well before the win-loss record means much. Picks without a closing line are left out.
    - **Sample size:** the win rate shows how many settled picks it's based on.
-   - **Breakdowns:** free plays vs premium, AI desk vs manual, straight vs parlay, by sport, and game lines vs player props, each with its own record, units, ROI and CLV. A pick signed off before cards existed counts as a free play.
+   - **Breakdowns:** free plays vs premium, AI desk vs manual, straight vs parlay, by sport, and game lines vs player props, each with its own record, units and ROI. A pick signed off before cards existed counts as a free play.
 
 The **Live / Mock** toggle chooses which ledger origin the desk shows and which mode the scheduled run uses. It is saved in `data/web_desk.json`.
 

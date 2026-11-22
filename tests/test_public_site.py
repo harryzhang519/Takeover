@@ -77,3 +77,50 @@ def test_site_only_takes_a_data_override_on_localhost() -> None:
     js = (SITE / "app.js").read_text(encoding="utf-8")
     fn = js[js.index("function dataUrl"):js.index("function wireConfig")]
     assert '"localhost"' in fn and 'includes("//")' in fn
+
+
+# Closing line value was removed from everything the public (and the desk) sees.
+CLV_WORDS = re.compile(r"\bclv\b|clv_|closing[ _-]?(line|odds)|beat(s|ing)? the close", re.I)
+
+
+def test_no_clv_on_the_public_site_or_in_its_data() -> None:
+    for path in [*SITE.rglob("*.html"), *SITE.rglob("*.js"), *SITE.rglob("*.css"), *FIXTURES,
+                 pe.SCHEMA_PATH]:
+        hits = CLV_WORDS.findall(path.read_text(encoding="utf-8"))
+        assert not hits, (path.name, hits)
+
+
+def test_no_clv_fields_in_a_built_export(tmp_path) -> None:
+    from datetime import timedelta
+    from src.core import database as db
+    from src.core.ledger import Ledger
+    from src.web import desk
+
+    conn = db.connect(tmp_path / "takeover.db")
+    try:
+        now = db.utcnow()
+        Ledger(conn, db.ORIGIN_LIVE).record_position({
+            "pick_id": "PK-c1c000000001", "commence_time": db.iso(now + timedelta(hours=2)),
+            "sport": "basketball_nba", "event_id": "ev-1", "event_name": "A @ B",
+            "market_type": "spreads", "selection": "B", "line_point": -3.5,
+            "bookmaker": "DraftKings", "offered_american": 105, "fair_prob": 0.55,
+            "ev_percent": 12.75, "kelly_units": 1.0, "hitl_status": "PENDING_CAPTAIN_HZ",
+            "origin": db.ORIGIN_LIVE})
+        desk.approve(conn, "PK-c1c000000001", now)
+        # an old row with a closing price and CLV stored: none of it may reach the export
+        db.update_pick(conn, "PK-c1c000000001", clv_percent=2.5, closing_american=-110,
+                       closing_fair_prob=0.52)
+        Ledger(conn, db.ORIGIN_LIVE).settle_position("PK-c1c000000001", "WIN",
+                                                     now + timedelta(hours=4))
+        doc = pe.build_public_export(conn, now + timedelta(hours=5))
+    finally:
+        conn.close()
+    assert doc["settled"] and doc["schema_version"] == 5
+    assert not CLV_WORDS.findall(json.dumps(doc))
+    assert not {k for k in _keys(doc) if "clv" in k or "closing" in k}
+
+
+def test_no_clv_on_the_desk_page() -> None:
+    static = ROOT / "static"
+    for path in [*static.glob("*.html"), *static.glob("*.js")]:
+        assert not CLV_WORDS.findall(path.read_text(encoding="utf-8")), path.name

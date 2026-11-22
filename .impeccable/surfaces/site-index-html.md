@@ -15,13 +15,13 @@ Persuade. The static public site for Breeze Bets at `site/`, ready for Cloudflar
 
 - **Visitors:** bettors arriving from a social bio link, on a phone, near game time, sceptical of cappers. The audience is international or mixed.
 - **Action:** Join the Discord, for free plays, and the way into premium.
-- **Proof:** punched-in times before the game, the full settled record (free and premium) and CLV. All of it comes from `data.json`; no claim is invented.
+- **Proof:** punched-in times before the game, the full settled record (free and premium). All of it comes from `data.json`; no claim is invented.
 
 ## Sections, in order
 
 1. **Hero:** the clock. The office footage plays in its window, then the line, the tagline and Join the Discord.
 2. **Open free plays:** time cards.
-3. **The record:** the rack. A summary leading with picks, units, record and CLV; the free vs premium split; every settled pick.
+3. **The record:** the rack. A summary leading with picks, units and record; the free vs premium split; every settled pick.
 4. **How it works:** the four punches. Built and run by an AI agent team, every pick signed off by Captain HZ; straight bets only, no parlays.
 5. **Premium:** pricing and delivery are still to be decided, so no invented price.
 6. **Footer:** age line, helplines, not financial advice, affiliate placeholder.
@@ -38,7 +38,7 @@ Persuade. The static public site for Breeze Bets at `site/`, ready for Cloudflar
 
 - **Free plays:** 0–3 a day, plus upcoming days. With none, "No free play punched in yet" points to the Discord.
 - **The rack:** empty until the first result, then grows to hundreds of picks. Under 30 picks it carries an early-sample note.
-- **Results:** PUSH and VOID have their own stamps. Missing CLV shows "—".
+- **Results:** PUSH and VOID have their own stamps.
 - **Loading and errors:** a loading state, and a fetch failure that says so without ever showing stale or demo numbers.
 - **Content:** long write-ups and prop names wrap.
 
@@ -55,7 +55,7 @@ OWN-WORLD:
 
 STORY:
 - **Understand:** an AI agent team runs the desk, and Captain HZ punches in every straight bet before the game.
-- **Believe:** the rack keeps every result, free and premium, with CLV.
+- **Believe:** the rack keeps every result, free and premium.
 - **Do:** Join the Discord.
 
 FIRST VIEWPORT:

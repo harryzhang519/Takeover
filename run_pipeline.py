@@ -5,7 +5,7 @@
     python run_pipeline.py --scan --sport basketball_nba      # live games + props
     python run_pipeline.py --live --sport all                 # same as --scan
     python run_pipeline.py --mock                             # offline games + props
-    python run_pipeline.py --settle [--mock]                  # closing lines, CLV, grading
+    python run_pipeline.py --settle [--mock]                  # closing prices, grading
     python run_pipeline.py --approve PICK_ID [--tier premium] # Captain HZ sign-off (free card
                                                               # unless --tier premium)
     python run_pipeline.py --set-tier PICK_ID --tier premium  # move a signed-off open pick
@@ -234,8 +234,7 @@ def do_settle(conn, mock: bool) -> int:
     origin = db.ORIGIN_MOCK if mock else db.ORIGIN_LIVE
     for p in db.fetch_picks(conn, "origin = ? AND settled_at IS NOT NULL", (origin,))[-10:]:
         print(f"  {p['pick_id']} {p['selection']:<22} {p['market_type']:<13} "
-              f"{p['offered_american']:+5d} close {p['closing_american'] or 'n/a':>5} "
-              f"CLV {'n/a' if p['clv_percent'] is None else f'{p['clv_percent']:+.2f}%':>7}  "
+              f"{p['offered_american']:+5d}  "
               f"{p['result']:<5} {p['net_units'] if p['net_units'] is not None else 0:+.2f}u "
               f"[{p['hitl_status']}]")
     return 0
@@ -363,7 +362,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--props", action="store_true",
                     help="Run the player-prop scan on its own (live, or synthetic with "
                          "--mock); props already run by default with --scan/--live/--mock")
-    ap.add_argument("--settle", action="store_true", help="Closing lines, CLV, grading")
+    ap.add_argument("--settle", action="store_true", help="Closing prices, grading")
     ap.add_argument("--approve", metavar="PICK_ID", help="Captain HZ approves a pending pick")
     ap.add_argument("--tier", choices=["free", "premium"], type=str.lower,
                     help="with --approve or --set-tier: the Discord card (default free)")

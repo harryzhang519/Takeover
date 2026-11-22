@@ -61,15 +61,15 @@ The export only happens against the real ledger (`data/takeover.db`). A desk or 
 
 `public_export/` is git-ignored. Publishing it is the deploy step's job, not a commit. The public site that reads it is described in [public-site.md](public-site.md).
 
-## Schema, version 4
+## Schema, version 5
 
-Version 2 added `source` and `bet_type` to every pick and lets `event` be null (a manual play logged without a game). Version 3 added `backfilled`. Version 4 added `proof_url` to settled picks, lets a backfill's `posted_at` be null, and orders `settled` by game start. The public site reads versions 1 to 4.
+Version 2 added `source` and `bet_type` to every pick and lets `event` be null (a manual play logged without a game). Version 3 added `backfilled`. Version 4 added `proof_url` to settled picks, lets a backfill's `posted_at` be null, and orders `settled` by game start. Version 5 removed closing line value (`clv_percent`, `closing_odds_american` and the `clv_*` stats). The public site reads versions 1 to 5.
 
 Times are UTC ISO-8601 with `Z`. Units are rounded to 2 decimals.
 
 ```jsonc
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "generated_at": "2026-11-19T19:08:15Z",
   "brand": {
     "name": "Breeze Bets",
@@ -119,8 +119,6 @@ Times are UTC ISO-8601 with `Z`. Units are rounded to 2 decimals.
 |---|---|---|
 | `result` | `"LOSS"` | `WIN`, `LOSS`, `PUSH` or `VOID` (game off, player DNP) |
 | `net_units` | `-2.0` | Units won or lost; 0 for a push or void |
-| `closing_odds_american` | `-102` | Sharp closing price; null when no closing line was captured, and always null for manual plays and parlays |
-| `clv_percent` | `-1.93` | Closing line value; positive means the pick beat the close |
 | `settled_at` | `"2026-11-18T15:08:44Z"` | |
 | `proof_url` | `null` | A backfill's link to its original Discord message (`https://discord.com/channels/…`); null otherwise |
 
@@ -134,7 +132,6 @@ Times are UTC ISO-8601 with `Z`. Units are rounded to 2 decimals.
 | `net_units` | Net units won |
 | `roi_percent` | `net_units / risked_units × 100`; null until something is risked |
 | `win_rate` | `W / (W + L) × 100`; null until there's a win or loss |
-| `clv_n`, `clv_avg`, `clv_beat_rate` | How many picks have a closing line, their average CLV %, and the % that beat the close; null averages when `clv_n` is 0 |
 
 Any breaking change to these fields bumps `schema_version`.
 

@@ -34,7 +34,7 @@ it is logged (``set_publish_backfill``). Every pick logged before its game, AI
 desk or manual, stays in the ledger for good.
 
 The pipeline's jobs (closing lines, auto-grading, dispatch) skip manual picks
-(database.PIPELINE_SQL), so they have no CLV and Captain HZ grades them on the
+(database.PIPELINE_SQL), so they have no closing price and Captain HZ grades them on the
 desk with ``settle_manual_pick``: Win, Loss, Push or Void.
 """
 
