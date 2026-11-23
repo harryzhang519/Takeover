@@ -14,7 +14,7 @@
   powershell -ExecutionPolicy Bypass -File scripts\register_breeze_9am.ps1 -Unregister
 #>
 param(
-  [string]$TaskName = "Breeze Bets 9AM Desk Run",
+  [string]$TaskName = "Breeze Bets 9AM Desk Run",  # registered name; renaming would leave a duplicate task
   [string]$At = "09:00",
   [switch]$Mock,
   [switch]$Live,
@@ -44,7 +44,7 @@ $Trigger = New-ScheduledTaskTrigger -Daily -At $At
 $Settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1) `
   -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName $TaskName -Action $Action -Trigger $Trigger -Settings $Settings `
-  -Description "Breeze Bets: settle finished games, refresh stats, scan NBA + NFL." -Force | Out-Null
+  -Description "Evra: settle finished games, refresh stats, scan NBA + NFL." -Force | Out-Null
 
 Write-Host "Registered '$TaskName': daily at $At -> $Python $ArgList"
 Write-Host "Run it now with: Start-ScheduledTask -TaskName '$TaskName'"

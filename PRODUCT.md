@@ -8,25 +8,25 @@ web
 
 ## Users
 
-- **Captain HZ (the operator):** the only person who runs the desk. Each morning around the 9:00 AM scan, they sit at a desktop with a keyboard, look over the day's NBA and NFL game lines and player props, approve or decline each pick, edit the write-ups, and copy the approved card to Discord.
+- **Desk Review (the operator):** the human reviewer who runs the desk. Each morning around the 9:00 AM scan, they sit at a desktop with a keyboard, look over the day's NBA and NFL game lines and player props, approve or decline each pick, edit the write-ups, and copy the approved card to Discord.
 - **Discord members:** they see what the desk produces: one post per approved pick, in start-time order, ending with `@everyone`, plus the educational social content. Today most of them follow the **free plays**. The goal is to convert enough of them to a paid **premium membership** with its own picks.
-- **The public (planned):** social media followers and prospective members. They will see a public-facing version of Breeze Bets that shows the record and the free plays and sells the membership. This audience is the reason the desk is being turned into something public.
+- **The public (planned):** social media followers and prospective members. They will see a public-facing version of Evra (evra.ai) that shows the record and the free plays and sells the membership. This audience is the reason the desk is being turned into something public.
 
 ## Go-to-Market
 
-Breeze Bets will be marketed on social media as a team of AI agents working together in a 3D office (Agent Office, which lives in this repo) to find valuable straight singles on sportsbooks and prediction markets. Captain HZ chooses which of the desk's picks go to Discord. The funnel today is social media to free plays in Discord, and from there to premium.
+Evra will be marketed on social media as a team of AI agents working together in a 3D office (Agent Office, which lives in this repo) to find valuable straight singles on sportsbooks and prediction markets. A human reviewer chooses which of the desk's picks go to Discord. The funnel today is social media to free plays in Discord, and from there to premium.
 
-**Framing (decided):** "Built and run by an AI agent team, every pick signed off by a human." That is literally true. A deterministic Python pipeline produces candidate picks, a local LLM drafts the write-ups, the agents in the office build and run that system, and Captain HZ chooses every pick. Marketing must not claim the agents choose the picks unless the agents are actually given that job. Each Discord card ends with this line (`HONEST_TAGLINE` in `templates/discord_templates.py`).
+**Framing (decided):** "Built and run by an AI agent team. Every pick approved by human desk review before dispatch." That is literally true. A deterministic Python pipeline produces candidate picks, a local LLM drafts the write-ups, the agents in the office build and run that system, and a human reviewer chooses every pick. Human sign-off exists so black-box errors and model hallucinations never reach a card. Marketing must not claim the agents choose the picks unless the agents are actually given that job. Each Discord card ends with this line (`HONEST_TAGLINE` in `templates/discord_templates.py`).
 
 ## Product Purpose
 
-Breeze Bets is a quantitative sports-betting desk. A Python pipeline (`run_pipeline.py`) pulls odds and stats, de-vigs sharp prices, sizes stakes in units with capped Kelly, and puts candidate picks in a queue for human sign-off. The local web desk (`web_server.py` with `static/`) turns that queue into a morning workflow: scan, review, sign off, publish, settle.
+Evra is a quantitative sports-betting desk. A Python pipeline (`run_pipeline.py`) pulls odds and stats, de-vigs sharp prices, sizes stakes in units with capped Kelly, and puts candidate picks in a queue for human sign-off. The local web desk (`web_server.py` with `static/`) turns that queue into a morning workflow: scan, review, sign off, publish, settle.
 
 Success means a fast, mistake-free morning sign-off, a Discord card that's ready to paste, and a ledger whose record can be trusted.
 
 ## Positioning
 
-Verified and math-first. The edge comes from the math: sharp de-vigging, fair-probability models and stakes sized and capped by exposure rules. The record counts only picks Captain HZ signed off, in units, with pushes and voids shown openly. It stands against hype cappers and parlay culture, and the educational content explains the Parlay Tax and the House Money Fallacy.
+Verified and math-first. The edge comes from the math: sharp de-vigging, fair-probability models and stakes sized and capped by exposure rules. The record counts only picks approved in desk review, in units, with pushes and voids shown openly. It stands against hype cappers and parlay culture, and the educational content explains the Parlay Tax and the House Money Fallacy.
 
 ## Operating Context
 
@@ -63,7 +63,7 @@ Verified and math-first. The edge comes from the math: sharp de-vigging, fair-pr
 
 ## Brand Commitments
 
-- **Name and role:** the product is "Breeze Bets", and the operator is "Captain HZ".
+- **Name and role:** the product is "Evra" (evra.ai), and the human sign-off is "Desk Review".
 - **Social content voice:** ASCII only, no emojis, no hype, at most 280 characters per post, and every figure computed by the engine.
 - **Discord post format:** fixed. Start time, then a sport emoji with the bold pick and units, then the book and price, then the write-up, then `@everyone`. See `templates/discord_templates.py`.
 
@@ -76,7 +76,7 @@ Verified and math-first. The edge comes from the math: sharp de-vigging, fair-pr
 ## Product Principles
 
 1. **The record is the product.** Only signed-off picks count, every result is shown, and no number appears without a source in the ledger or engine.
-2. **A human signs off on every pick.** The scanner proposes and Captain HZ decides. Every decision can be reversed until the game is graded.
+2. **A human signs off on every pick.** The scanner proposes and desk review decides. Every decision can be reversed until the game is graded.
 3. **Math in the engine, plain talk in the post.** Members get grounded reasons in a capper's voice, not model internals.
 4. **Discipline over action.** Exposure caps, unit sizing and anti-parlay education come before volume and hype.
 5. **The morning run should be fast.** The desk serves a keyboard-driven routine that takes a few minutes and should be impossible to get wrong.

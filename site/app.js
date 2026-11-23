@@ -1,7 +1,7 @@
-/* Breeze Bets public site. Reads data.json (schema v1, docs/public-export.md); writes nothing. */
+/* Evra public site (evra.ai). Reads data.json (schema v1, docs/public-export.md); writes nothing. */
 "use strict";
 
-const CFG = window.BREEZE_SITE || {};
+const CFG = window.EVRA_SITE || {};
 const $ = (id) => document.getElementById(id);
 const PAGE = 25;                         // settled picks shown before "Show every pick"
 const EARLY_SAMPLE = 30;                 // under this many settled picks, say it's early
@@ -114,7 +114,7 @@ function setupFootage() {
     else toggle.textContent = "Play";
   }, { once: true });
   if (CFG.VIDEO_POSTER) video.poster = CFG.VIDEO_POSTER;
-  video.setAttribute("aria-label", "The Breeze Bets office: AI agents at work on the desk");
+  video.setAttribute("aria-label", "The Evra office: AI agents at work on the desk");
   video.src = src;
   toggle.addEventListener("click", () => {
     if (video.paused) { video.play(); toggle.textContent = "Pause"; }
@@ -138,7 +138,7 @@ function card(p, fresh) {
   return `<li class="card${fresh ? " fresh" : ""}">
     <article aria-label="${esc(p.pick)}, ${esc(p.league)} free play">
       <div class="card-print"><span>Free play</span><span>No. ${esc(p.id.slice(-6).toUpperCase())}</span></div>
-      <p class="punch"><span class="punch-key">In</span>
+      <p class="punch"><span class="punch-key">Dispatched</span>
         <time datetime="${esc(p.posted_at)}"><span class="punch-time">${esc(F_TIME.format(posted))}</span>
         <span class="punch-date">${esc(F_DATE.format(posted))}</span></time></p>
       <h3 class="pick">${esc(p.pick)}</h3>
@@ -163,9 +163,9 @@ function renderPlays(doc) {
   if (!plays.length) {
     list.innerHTML = `<li class="card card-empty"><article>
       <div class="card-print"><span>Free play</span><span>No. —</span></div>
-      <p class="punch punch-blank"><span class="punch-key">In</span><span class="punch-time">--:--</span></p>
-      <h3 class="pick">No free play punched in yet.</h3>
-      <p class="empty-copy">Free plays go out before game time. Join the Discord to get the next one the moment Captain HZ signs it off.</p>
+      <p class="punch punch-blank"><span class="punch-key">Dispatched</span><span class="punch-time">--:--</span></p>
+      <h3 class="pick">No free play dispatched yet.</h3>
+      <p class="empty-copy">Free plays go out before game time. Join the Discord to get the next one the moment desk review approves it.</p>
       <a class="tab js-discord" href="${esc(discordUrl())}" target="_blank" rel="noopener">Get free plays in the Discord</a>
     </article></li>`;
     $("plays-note").textContent = "Game times are in your time zone.";
@@ -175,7 +175,7 @@ function renderPlays(doc) {
   const newest = plays.reduce((a, b) => (a.posted_at > b.posted_at ? a : b));
   list.innerHTML = plays.map((p) => card(p, seen
     ? Date.parse(p.posted_at) > seen : p === newest)).join("");
-  $("plays-note").textContent = `${plays.length} punched in. Game times are in your time zone.`;
+  $("plays-note").textContent = `${plays.length} dispatched. Game times are in your time zone.`;
 }
 
 // ------------------------------------------------------------------ the record
@@ -188,8 +188,8 @@ function renderTotals(doc) {
   const box = $("totals");
   box.removeAttribute("aria-busy");
   if (!s.picks) {
-    box.innerHTML = `<div class="totals-empty"><p class="pick">No results on the rack yet.</p>
-      <p>The first results go up after the first signed-off games are final.</p></div>`;
+    box.innerHTML = `<div class="totals-empty"><p class="pick">No results on the ledger yet.</p>
+      <p>The first results go up after the first approved games are final.</p></div>`;
     return;
   }
   const since = doc.record.first_settled_at ? F_DATE.format(new Date(doc.record.first_settled_at)) : "";
@@ -217,8 +217,8 @@ function renderTiers(doc) {
     ? tier("Free plays", "tier-free", doc.record.free) + tier("Premium", "tier-premium", doc.record.premium)
     : "";
   $("premium-record").textContent = doc.record.premium.picks
-    ? `${doc.record.premium.record} (${sign(doc.record.premium.net_units, 2, "u")}), on the rack`
-    : "On the rack from its first result";
+    ? `${doc.record.premium.record} (${sign(doc.record.premium.net_units, 2, "u")}), on the ledger`
+    : "On the ledger from its first result";
 }
 
 // opens-elsewhere indicator for a punch time that links to its Discord post
@@ -226,7 +226,7 @@ const LINK_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true" fill="none" strok
   + 'stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5H2.5v7h7V7M7 2.5h2.5V5M9.5 2.5 5.5 6.5"/></svg>';
 const PROOF = /^https:\/\/(ptb\.|canary\.)?discord(app)?\.com\/channels\//;
 
-// The punched-in cell. A backfill shows the pre-game time of its original Discord post
+// The pre-game timestamp cell. A backfill shows the pre-game time of its original Discord post
 // (linked to that post when there's a link), or BACKFILLED when no pre-game time exists.
 function punchCell(p) {
   if (!p.posted_at) {
@@ -238,7 +238,7 @@ function punchCell(p) {
     ? `<a class="proof" href="${esc(p.proof_url)}" target="_blank" rel="noopener noreferrer"
          title="${note}. Open the original Discord post.">${stamp}${LINK_ICON}</a>`
     : p.backfilled ? `<span title="${note}">${stamp}</span>` : stamp;
-  return `<span class="lbl">In </span>${body}`;
+  return `<span class="lbl">Pre-game </span>${body}`;
 }
 
 function row(p) {
@@ -288,7 +288,7 @@ function renderError() {
   const retry = '<button type="button" class="btn-retry" id="retry">Try again</button>';
   $("cards").removeAttribute("aria-busy");
   $("cards").innerHTML = `<li class="card card-empty"><article>
-    <h3 class="pick">The rack didn't load.</h3>
+    <h3 class="pick">The ledger didn't load.</h3>
     <p class="empty-copy">Rather than show old numbers, the page shows none. Check your connection and try again.</p>${retry}
   </article></li>`;
   $("totals").removeAttribute("aria-busy");

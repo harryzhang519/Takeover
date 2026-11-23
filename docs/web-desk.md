@@ -1,4 +1,4 @@
-# Breeze Bets web desk
+# Evra web desk
 
 A local browser desk over `data/takeover.db` and `run_pipeline.py`. It uses only the Python standard library, has no build step and needs no new packages.
 
@@ -19,6 +19,12 @@ Open http://localhost:8000. Options:
 | `--daily-run [--mock\|--live]` | Run the 9:00 job once and exit (what Task Scheduler calls) |
 
 The desk binds to `127.0.0.1` and has no login. It answers only requests addressed to localhost, and every POST must carry the `X-Breeze-Desk` header, so another website can't approve picks through your browser.
+
+## Look and language
+
+The desk uses the same Evra Brand System as the public site (see `DESIGN.md`): an Alabaster ground, white cards with hairline borders, Sofia Sans served from `static/fonts/`, one Ultramarine signal for Approve, Save and the active toggle, and Emerald and Crimson only for wins and losses. The header carries the Evra lockup (`static/brand/evra-lockup.svg`) and the tab shows the E emblem. A quiet workflow line (Odds Scan, Edge & Sizing, Desk Review, Dispatch, Verified Ledger) sits under the header, and each slate row shows the matchup, its book and odds, an edge pill, a fair (or model) probability pill, the editable units and the approval buttons.
+
+**Desk Review.** Every model-generated pick needs a human approval before it is dispatched, so a black-box error or a model hallucination never reaches a card. Approvals and audit lines are recorded as `Desk Review` (`Approved by Desk Review ...`, `Units 1.00u -> 2.00u by Desk Review ...`). Rows signed off before the rename keep their stored sign-off name: they stay valid for the gate and the public export (`orchestrator.LEGACY_OPERATORS`), and the desk shows them as Desk Review. Nothing in the ledger is rewritten.
 
 ## The daily flow
 
@@ -55,7 +61,7 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
      - **A graded pick keeps its result; its money is redone** from the pick's own odds with the same math the grade used: a WIN nets stake × odds / 100 at plus odds and stake × 100 / |odds| at minus odds, a LOSS is −stake, and a PUSH or VOID is 0.00u. Total net, ROI and the Free / Premium splits are recomputed from the rows, and the bankroll journal gets a `SETTLED_STAKE_RESIZED` row for the change in net.
      - **AI desk picks** keep their mandates: 2.00u per bet, 1.00u per player prop and, while open, the per-game caps and available cash. A bigger size is refused with the reason. Manual plays keep the 10.00u cap.
      - **A signed-off pick is re-signed** on the new stake, because its sign-off is bound to the exact terms. The Discord cards, the Verified Ledger and `public_export/data.json` all use the new size; the desk rewrites the public export as soon as you save.
-     - **Every change is on the record.** The ledger row keeps an audit line (`Units 1.00u -> 1.50u by Captain HZ …`), and an approved open stake change journals `STAKE_RESIZED`. Unlike the card and undo, units don't lock at game time.
+     - **Every change is on the record.** The ledger row keeps an audit line (`Units 1.00u -> 1.50u by Desk Review …`), and an approved open stake change journals `STAKE_RESIZED`. Unlike the card and undo, units don't lock at game time.
    - **Bankroll effect:** undoing an approval releases the committed stake back to cash. The pick goes back to holding a pending reservation, the same as before you approved it. The journal is append-only, so the reversal is a new `STAKE_UNCOMMITTED` row that cancels the `STAKE_COMMITTED` row, and approving again leaves one net commitment.
    - **Undo and the card:** undo also clears the pick's card, so the next approval chooses again.
    - **Keyboard:**
@@ -72,8 +78,8 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
    - **Past plays (backfill):** a start time that has already passed is allowed for manual plays only. AI desk picks still can't be signed off or moved to another card once their game starts. The form then shows a **Result** picker (Grade later, Win, Loss, Push, Void) to grade the play as you log it, and an **Include on public site (labeled as Backfilled)** checkbox, off by default.
      - The ledger stores `backfilled = 1`, and `publish_backfill = 1` when you tick the box. The sign-off time is when you logged it, never a made-up pre-game time.
      - A backfilled play never goes on a Discord card or today's free plays. Its card and sign-off are locked from the start, because its game has started; its units stay editable like any other pick's.
-     - It always counts in the desk's own Verified Ledger. It reaches the public record only when you ticked the box, and only once it's graded, labeled **BACKFILLED** instead of a punch time. Left unticked, it stays on your desk.
-     - **Punched-in time:** if you posted the play in Discord before the game, enter that time under **Punched in** (it must be before the game's start) and, if you have it, the **Discord message URL** (a `https://discord.com/channels/…` link). You can add or change both later from the backfill's **Punched in** line in its expanded row or ledger line; clearing the time puts the site back to BACKFILLED. The play stays `backfilled`, and its real logging time stays in `signoff_at`.
+     - It always counts in the desk's own Verified Ledger. It reaches the public record only when you ticked the box, and only once it's graded, labeled **BACKFILLED** instead of a pre-game timestamp. Left unticked, it stays on your desk.
+     - **Pre-game timestamp:** if you posted the play in Discord before the game, enter that time under **Pre-game timestamp** (it must be before the game's start) and, if you have it, the **Discord message URL** (a `https://discord.com/channels/…` link). You can add or change both later from the backfill's **Pre-game timestamp** line in its expanded row or ledger line; clearing the time puts the site back to BACKFILLED. The play stays `backfilled`, and its real logging time stays in `signoff_at`.
      - **Changing your mind:** a backfill's expanded row (or its line in **Open official plays** / **Settled**) has the same **Include on public site** checkbox, and switching it rewrites `public_export/data.json`.
      - **Deleting a mistake:** **Delete backfill** (after a confirmation) removes the play from the ledger, its stats and, if it was published, the public export. Only backfills can be deleted. Every pick logged before its game, AI desk or manual, stays for good. The bankroll journal keeps a `BACKFILL_DELETED` row that reverses the play's cash effect.
    - **What's different from desk picks:** no model price, no EV, no closing price and none of the AI desk's mandates, only the 10.00u cap. The stake still counts against the bankroll. The ledger stores `source = manual` and `bet_type = straight | parlay`; desk picks are `pipeline` / `straight`.
@@ -81,8 +87,8 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
    - **Grading:** **Settle final scores** never touches manual picks. Grade them yourself with **Win**, **Loss**, **Push** or **Void**, on the expanded row or in **Open official plays**. Win, Loss and Push open once the game has started; **Void** works any time, for a game that's called off. A graded pick is part of the record and can't be undone.
 5. **Discord cards:**
    - **When they update:** every approve, card switch, decline, undo, write-up edit and pipeline job rewrites both cards in `OUTBOX/discord_briefs/`, which hold signed-off open picks only:
-     - `<date>_free_card.md`: the free plays, headed `Breeze Bets - Free Plays`.
-     - `<date>_premium_card.md`: the paid membership card, headed `Breeze Bets - Premium Card`.
+     - `<date>_free_card.md`: the free plays, headed `Evra - Free Plays`.
+     - `<date>_premium_card.md`: the paid membership card, headed `Evra - Premium Card`.
    - **Format:** each pick is a ready-to-paste Discord post, in start-time order:
      ```text
      8:15 PM ET
@@ -91,7 +97,7 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
 
      <2-5 sentence write-up> @everyone
      ```
-   - **Footer:** each card ends with the line *Built and run by an AI agent team. Every pick signed off by Captain HZ.* That describes how picks are actually made: the agents build and run the desk, and a human chooses every pick. Keep it true if the process changes.
+   - **Footer:** each card ends with the line *Built and run by an AI agent team. Every pick approved by human desk review before dispatch.* That describes how picks are actually made: the agents build and run the desk, and a human chooses every pick. Keep it true if the process changes.
    - **Mock mode:** a mock desk writes `<date>_free_card_mock.md` and `<date>_premium_card_mock.md`, so it never overwrites the live cards.
    - **Copying:** **Copy free card** and **Copy premium card** put a whole card on the clipboard; the ledger's **Discord cards** section shows both with their own **Copy** buttons. Each approved pick also has **Copy post**.
 6. **Write-ups:** a pick gets its write-up when you approve it, through Approve, Approve all qualified or `run_pipeline.py --approve`. Pending and declined picks never get one, and Undo clears it.
@@ -109,7 +115,7 @@ The desk binds to `127.0.0.1` and has no login. It answers only requests address
      - **Fallback:** when Ollama is off, slow or rejected, a deterministic template writes the post in the same voice from the strongest three facts. After one failed call Ollama is skipped for 60 seconds, so a batch approve never stalls. `BREEZE_WRITEUP_LLM=off` turns Ollama off.
    - **Editing:** each approved pick shows its post with **Edit** (`Ctrl+Enter` saves, `Esc` cancels), **Regenerate** and **Copy post**. A tag shows whether the text came from Ollama, the desk template or your edit.
 7. **Verified Ledger:**
-   - **What counts:** only picks that are APPROVED and signed off by Captain HZ. A scanner auto-approval is not a sign-off.
+   - **What counts:** only picks that are APPROVED and signed off in desk review. A scanner auto-approval is not a sign-off.
    - **Units risked:** stakes on wins and losses. A push or a void (game cancelled, player DNP or 0 snaps) hands the stake back.
    - **ROI:** net units ÷ units risked.
    - **Win rate:** W ÷ (W + L).
@@ -127,7 +133,7 @@ powershell -ExecutionPolicy Bypass -File scripts\register_breeze_9am.ps1 -Mock  
 powershell -ExecutionPolicy Bypass -File scripts\register_breeze_9am.ps1 -Unregister
 ```
 
-The task runs `web_server.py --daily-run`. If the PC is asleep at 9:00, it runs as soon as the PC wakes. The task and the server share `data/.desk_run.lock`, so two pipeline runs never overlap.
+The task keeps its registered Windows name, `Breeze Bets 9AM Desk Run`, so re-running the script updates it instead of adding a second 9:00 run. The task runs `web_server.py --daily-run`. If the PC is asleep at 9:00, it runs as soon as the PC wakes. The task and the server share `data/.desk_run.lock`, so two pipeline runs never overlap.
 
 ## Public export
 
@@ -141,14 +147,14 @@ Every LIVE change (sign-off, card switch, units edit, manual pick, grade, declin
 | GET | `/api/slate[?origin=LIVE\|MOCK]` | Today's open picks by sport (empty sports omitted) |
 | GET | `/api/tracker[?origin=]` | Unit P/L, ROI, W-L-V, curve, open and settled official picks |
 | GET | `/api/discord-drop[?origin=]` | Today's signed-off free and premium cards: `{"cards": [{"tier", "label", "markdown", "path"}, ...]}` |
-| POST | `/api/picks/{id}/approve` | Captain HZ sign-off; `{"tier": "free" \| "premium"}`, default free |
+| POST | `/api/picks/{id}/approve` | Desk review approval; `{"tier": "free" \| "premium"}`, default free |
 | POST | `/api/picks/{id}/tier` | `{"tier": "free" \| "premium"}` moves a signed-off open pick (refused once the game starts) |
 | POST | `/api/picks/{id}/decline` | Mark DECLINED |
 | POST | `/api/picks/{id}/undo` | APPROVED or DECLINED back to PENDING_CAPTAIN_HZ (open picks only) |
 | POST | `/api/picks/{id}/units` | `{"units": 1.5}` resizes an open pick (refused once the game starts) |
 | POST | `/api/picks/{id}/grade` | `{"result": "win" \| "loss" \| "push" \| "void"}` grades a manual pick (Void any time, the rest once it has started) |
 | POST | `/api/picks/{id}/public` | `{"publish": true \| false}` puts a backfilled manual play on or off the public site |
-| POST | `/api/picks/{id}/punch` | `{"punched_at": UTC ISO \| null, "proof_url": url \| null}` sets a backfill's pre-game punched-in time (before its start) and Discord link |
+| POST | `/api/picks/{id}/punch` | `{"punched_at": UTC ISO \| null, "proof_url": url \| null}` sets a backfill's pre-game timestamp (before its start) and Discord link |
 | POST | `/api/picks/{id}/delete` | `{"confirm": true}` deletes a backfilled manual play (refused for every other pick) |
 | POST | `/api/picks/manual` | Logs a manual pick, signed off: `{"sport", "bet_type", "pick", "book", "odds", "units", "starts_at" (UTC ISO), "tier", "writeup"?, "event"?}`. A past `starts_at` makes it a backfill and also takes `"result"` (win / loss / push / void) and `"publish"` (true to show it on the public site) |
 | POST | `/api/picks/{id}/writeup` | `{"text": "..."}` saves your edit, `{"regenerate": true}` writes a fresh one (approved picks only) |

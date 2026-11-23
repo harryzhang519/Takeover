@@ -350,7 +350,7 @@ def _notes(r: BacktestReport) -> list[str]:
 
 
 def render_ascii(r: BacktestReport) -> str:
-    head = [f"BACKTEST | Captain HZ | singles only, >= {MIN_AMERICAN_ODDS} | "
+    head = [f"BACKTEST | Desk Review | singles only, >= {MIN_AMERICAN_ODDS} | "
             f"baseline {r.bankroll:.0f}u fixed | {r.generated_at}"]
     return "\n\n".join(["\n".join(head + _notes(r))]
                        + [ascii_table(*p) for p in _panels(r)])
@@ -358,7 +358,7 @@ def render_ascii(r: BacktestReport) -> str:
 
 def render_markdown(r: BacktestReport) -> str:
     out = ["# Backtest Summary", "",
-           f"Generated {r.generated_at} | Operating authority: Captain HZ | Baseline bankroll "
+           f"Generated {r.generated_at} | Operating authority: Desk Review | Baseline bankroll "
            f"{r.bankroll:.0f}u (fixed; stakes never compound P&L)", ""]
     if r.origins.get(db.ORIGIN_SEED):
         out += ["> **Synthetic data.** This run includes seeded verification trades. It is not "
@@ -369,7 +369,7 @@ def render_markdown(r: BacktestReport) -> str:
     out += [
         "## Methodology", "",
         "- Universe: graded (WIN/LOSS/PUSH), APPROVED, compliant singles. PENDING picks never "
-        "approved by Captain HZ are excluded.",
+        "approved by Desk Review are excluded.",
         "- Flat: 1.0u per bet. Quarter-Kelly: the recorded stake (0.25x Kelly on consensus fair "
         "probability, capped at 2.0u per single and 2.0u per event).",
         "- ROI = net / staked. Yield = mean of per-bet return on stake. Profit factor = gross won "
@@ -538,7 +538,7 @@ def generate_seed_trades(n: int = SEED_N, seed: int = SEED,
         fair = min(implied + edge, 0.95)
         units, status, note = size_position(fair, dec, 0.0, bankroll)
         if status == HITL_PENDING:
-            status, note = HITL_APPROVED, f"Captain HZ sign-off (seed): {note}"
+            status, note = HITL_APPROVED, f"Desk Review sign-off (seed): {note}"
         close_fair = min(max(fair + rng.gauss(-0.010, 0.020), 0.03), 0.97)
         if point is not None and float(point).is_integer() and rng.random() < 0.06:
             result = "PUSH"

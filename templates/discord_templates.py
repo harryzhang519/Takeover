@@ -49,12 +49,12 @@ def prop_units(p: dict) -> float:
 
 
 def generate_slate_summary(opps: list[dict], props: list[dict] | None) -> str:
-    """Both pillars side by side: plays, units and the Captain HZ queue."""
+    """Both pillars side by side: plays, units and the Desk Review queue."""
     def row(name: str, plays: int, units: float, pending: int) -> str:
         return f"| {name} | {plays} | {units:.2f}u | {pending} |"
     g_units = sum(o["quarter_kelly_units"] for o in opps)
     g_pend = sum(o["hitl_status"] != "APPROVED" for o in opps)
-    out = ["## Today's Card", "", "| Pillar | Plays | Units | Pending Captain HZ |",
+    out = ["## Today's Card", "", "| Pillar | Plays | Units | Pending Desk Review |",
            "|---|---|---|---|", row("Game lines", len(opps), g_units, g_pend)]
     if props is None:
         out.append("| Player props | off | - | - |")
@@ -80,7 +80,7 @@ def generate_prop_card(props: list[dict], note: str = "") -> str:
     units = sum(prop_units(p) for p in ordered)
     pending = [p for p in ordered if p["hitl_status"] != "APPROVED"]
     out += [
-        f"Props: {len(ordered)} | Exposure: {units:.2f}u | Pending Captain HZ: {len(pending)} | "
+        f"Props: {len(ordered)} | Exposure: {units:.2f}u | Pending Desk Review: {len(pending)} | "
         f"Sizing: flat {MIN_PROP_OFFICIAL_UNITS:.2f}u standard play",
         "",
         "| # | League | Event | Pick | Projection | Line | Delta | Offered | Model % "
@@ -179,7 +179,7 @@ def generate_vip_syndicate_card(opps: list[dict]) -> str:
         "## VIP Syndicate Card - Game Lines",
         "",
         f"Positions: {len(opps)} | Approved: {len(approved)} | "
-        f"Pending Captain HZ: {len(pending)} | Approved exposure: {exposure:.2f}u",
+        f"Pending Desk Review: {len(pending)} | Approved exposure: {exposure:.2f}u",
         "",
         "### Full slate - fair lines",
         "| # | League | Event | Selection | Mkt | Offered | Benchmark | Fair % | Fair line "
@@ -232,7 +232,7 @@ def generate_vip_syndicate_card(opps: list[dict]) -> str:
         f"cap {CAP_UNITS:.1f}u per position. Player props: flat {MIN_PROP_OFFICIAL_UNITS:.2f}u "
         "standard play. No escalation on heaters, no Martingale on drawdowns.",
         f"- {EXPOSURE_RULE}",
-        "- Pending positions are not to be placed until Captain HZ signs off.",
+        "- Pending positions are not to be placed until Desk Review signs off.",
     ]
     return "\n".join(out)
 
@@ -314,7 +314,7 @@ def post_selection(pick: dict) -> str:
     from src.core.prop_model import PROP_MARKETS
     mt, sel, pt = pick.get("market_type"), pick.get("selection") or "", pick.get("line_point")
     league = pick.get("league") or ""
-    if mt == "manual":                       # Captain HZ's own play, posted as he wrote it
+    if mt == "manual":                       # the desk's own play, posted as written
         return f"Parlay: {sel}" if pick.get("bet_type") == "parlay" else sel
     if mt in PROP_MARKETS:
         label = PROP_POST_LABELS.get(PROP_MARKETS[mt].label, PROP_MARKETS[mt].label)
@@ -347,9 +347,9 @@ def discord_post(pick: dict, writeup: str | None = None) -> str:
     return discord_post_header(pick) + ("\n\n" + body.strip() if body.strip() else "")
 
 
-# How Breeze Bets describes itself: the agents build and run the desk, a human picks.
+# How Evra describes itself: the agents build and run the desk, a human picks.
 # Keep this true to how picks are made (PRODUCT.md, Go-to-Market).
-HONEST_TAGLINE = "Built and run by an AI agent team. Every pick signed off by Captain HZ."
+HONEST_TAGLINE = "Built and run by an AI agent team. Every pick approved by human desk review before dispatch."
 
 CARD_TITLES = {"FREE": "Free Plays", "PREMIUM": "Premium Card"}
 CARD_EMPTY = {"FREE": "No free play signed off yet. No edge, no play.",
@@ -361,7 +361,7 @@ def render_tier_card(picks: list[dict], day_label: str, tier: str = "FREE",
     """One Discord card (free or premium): its signed-off picks as posts, in start-time order."""
     if tier not in CARD_TITLES:
         raise ValueError(f"unknown tier {tier!r}")
-    out = [f"# Breeze Bets - {CARD_TITLES[tier]} - {day_label}"]
+    out = [f"# Evra - {CARD_TITLES[tier]} - {day_label}"]
     if mock:
         out += ["", "> **MOCK DESK - SYNTHETIC DATA. Do not post or bet.**"]
     if not picks:

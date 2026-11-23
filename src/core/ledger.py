@@ -4,7 +4,7 @@ Position lifecycle (``status`` is the desk-facing view of the ``result`` column)
 
     PENDING    result UNSETTLED     open: stake committed (APPROVED) or reserved
                                      (PENDING_CAPTAIN_HZ)
-    (declined) hitl_status DECLINED Captain HZ passed: no stake, no exposure; the
+    (declined) hitl_status DECLINED Desk Review passed: no stake, no exposure; the
                                      settler may still shadow-grade it (net never
                                      reaches the bankroll)
     WON        result WIN           net = stake * (dec - 1),  payout = stake * dec
@@ -34,7 +34,7 @@ Hard-coded desk mandates (independent of BANKROLL_UNITS):
       and a combined single-game ceiling of 4.0u, so a 2.0u spread never
       starves the props on the same game (up to two 1.0u props still fit)
 
-Manual picks (source 'manual', src/core/manual_picks.py) are Captain HZ's own
+Manual picks (source 'manual', src/core/manual_picks.py) are the desk's own
 plays, parlays included, so the pipeline mandates above don't apply to them:
 only a positive stake up to MAX_MANUAL_UNITS. They still commit stake against
 the bankroll like any approved position.
@@ -65,7 +65,7 @@ MAX_STAKE_UNITS: float = 2.0
 MAX_GAME_EVENT_UNITS: float = 2.0                        # game-line bucket, per event_id
 MAX_PROP_EVENT_UNITS: float = 2.0                        # player-prop bucket, per event_id
 MAX_EVENT_UNITS: float = MAX_GAME_EVENT_UNITS + MAX_PROP_EVENT_UNITS   # 4.0u combined
-MAX_MANUAL_UNITS: float = 10.0                           # typo guard for Captain HZ's own plays
+MAX_MANUAL_UNITS: float = 10.0                           # typo guard for the desk's own plays
 BUCKET_GAME = db.EXPOSURE_BUCKET_GAME
 BUCKET_PROP = db.EXPOSURE_BUCKET_PROP
 SINGLE_MARKETS: frozenset[str] = frozenset({"h2h", "spreads", "totals", "kalshi_binary",
@@ -406,7 +406,7 @@ class Ledger:
         return db.get_pick(self.conn, pick_id)  # type: ignore[return-value]
 
     def decline_position(self, pick_id: str, note: str | None = None) -> dict[str, Any]:
-        """Captain HZ passes on an open, unsigned pick: hitl_status -> DECLINED.
+        """Desk Review passes on an open, unsigned pick: hitl_status -> DECLINED.
 
         A declined pick holds no stake, so it drops out of open exposure, the
         event caps and the bankroll; an auto-APPROVED stake is released back to
@@ -435,7 +435,7 @@ class Ledger:
         """Revert an APPROVED or DECLINED open pick to PENDING_CAPTAIN_HZ.
 
         Only open picks (result UNSETTLED) that were never dispatched can be
-        undone, and a Captain HZ sign-off can't be undone once its game has
+        undone, and a Desk Review sign-off can't be undone once its game has
         started: a play posted before game time stays in the record however
         the game goes. Any Discord write-up and free / premium tier are cleared
         with the sign-off. The journal
@@ -474,7 +474,7 @@ class Ledger:
                                   "signoff_at": None, "signoff_hash": None,
                                   "tier": None, "tier_set_at": None,
                                   "discord_writeup": None, "writeup_source": None}
-        if p.get("source") == db.SOURCE_MANUAL:          # Captain HZ wrote it; keep it
+        if p.get("source") == db.SOURCE_MANUAL:          # Desk Review wrote it; keep it
             del fields["discord_writeup"], fields["writeup_source"]
         if note:
             fields["hitl_reason"] = f"{p['hitl_reason'] or ''} | {note}".strip(" |")
@@ -493,7 +493,7 @@ class Ledger:
         return db.get_pick(self.conn, pick_id)  # type: ignore[return-value]
 
     def set_stake(self, pick_id: str, units: float, note: str | None = None) -> dict[str, Any]:
-        """Captain HZ resizes an open APPROVED or PENDING stake (up or down).
+        """Desk Review resizes an open APPROVED or PENDING stake (up or down).
 
         The new stake must pass the same mandates as a new position (event caps
         counted without this pick) and any increase must fit available cash.
@@ -527,7 +527,7 @@ class Ledger:
         return db.get_pick(self.conn, pick_id)  # type: ignore[return-value]
 
     def resize_settled(self, pick_id: str, units: float, note: str | None = None) -> dict[str, Any]:
-        """Captain HZ corrects the stake of a graded pick; its result stays, its money is redone.
+        """Desk Review corrects the stake of a graded pick; its result stays, its money is redone.
 
         net_units and payout_units are recomputed with the same settlement math
         the grade used (``settlement_amounts`` on the pick's offered price):

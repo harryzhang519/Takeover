@@ -60,7 +60,7 @@ def test_footer_carries_the_confirmed_legal_copy() -> None:
     for line in ("1-800-GAMBLER", "ConnexOntario", "1-866-531-2600", "GamCare",
                  "0808 8020 133", "gamblingtherapy.org", "Not financial advice"):
         assert line in html, line
-    assert html.count("Built and run by an AI agent team. Every pick signed off by Captain HZ.") >= 2
+    assert html.count("Built and run by an AI agent team. Every pick approved by human desk review before dispatch.") >= 2
     assert "no parlays" not in html.lower()                  # parlays can be on the record now
 
 
@@ -127,7 +127,7 @@ def test_no_clv_on_the_desk_page() -> None:
 
 
 # ==========================================================================
-# The Breeze Bets Brand System: tokens and classes map cleanly
+# The Evra Brand System: tokens and classes map cleanly
 # ==========================================================================
 BRAND_TOKENS = {
     "--bg-canvas": "#F6F7F9", "--bg-card": "#FFFFFF", "--text-primary": "#09090B",
@@ -188,7 +188,7 @@ def test_results_zebra_and_punch_states_use_their_tokens() -> None:
 def test_no_punch_clock_styling_is_left() -> None:
     old = ("#2F5D4F", "#23473C", "#1B3A31", "#285143", "#E8DCB5", "#EBC4B9", "#4B3C8F", "#A62D25",
            "Martian Mono", "Extra Condensed", "--lift", "--wall", "--steel", "--card-rule")
-    for text in (CSS, HTML, JS, (SITE / "favicon.svg").read_text(encoding="utf-8")):
+    for text in (CSS, HTML, JS, (SITE / "brand" / "evra-favicon.svg").read_text(encoding="utf-8")):
         assert not [o for o in old if o.lower() in text.lower()]
     assert not re.search(r"box-shadow:[^;]*(inset|0 14px)", CSS)          # no heavy card-stock lift
     assert not re.search(r"text-shadow|glow", CSS, re.I)

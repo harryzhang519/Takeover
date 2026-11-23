@@ -1,4 +1,4 @@
-"""Free / premium tiers for Captain HZ's signed-off picks.
+"""Free / premium tiers for picks signed off in desk review.
 
 Every signed-off pick goes to exactly one Discord audience:
 

@@ -1,4 +1,4 @@
-"""Trading-floor orchestration with the mandatory Captain HZ sign-off gate.
+"""Trading-floor orchestration with the mandatory Desk Review sign-off gate.
 
 One cycle (``run_trading_floor_cycle``):
 
@@ -11,8 +11,8 @@ One cycle (``run_trading_floor_cycle``):
                                                   the quarter-Kelly sigma), capped;
                                                   may only SHRINK the ledger stake
     4. ledger     ledger.Ledger                   mandates, exposure, bankroll
-    5. HITL       captain_hz_approval_gate        no order payload leaves without
-                                                  explicit Captain HZ sign-off
+    5. HITL       desk_review_gate        no order payload leaves without
+                                                  explicit Desk Review sign-off
     6. dispatch   caller-supplied dispatcher      only for gate-passing picks
     7. settle     settler.reconcile_pending_bets  optional
 
@@ -54,7 +54,24 @@ from src.core.tiers import normalize_tier
 
 log = logging.getLogger("breeze.floor")
 
-OPERATOR = "Captain HZ"
+OPERATOR = "Desk Review"
+# Sign-offs recorded before the Evra rename carry the desk's former reviewer name. Ledger rows
+# are never rewritten, so that name stays a valid sign-off; views relabel it (display_actor).
+LEGACY_OPERATORS: frozenset[str] = frozenset({"Captain HZ"})
+SIGNOFF_ACTORS: frozenset[str] = frozenset({OPERATOR}) | LEGACY_OPERATORS
+
+
+def is_desk_signoff(by: Any) -> bool:
+    """True when ``by`` is the desk's human reviewer (current or legacy label)."""
+    return by in SIGNOFF_ACTORS
+
+
+def display_actor(text: Any) -> str:
+    """Audit text with any legacy reviewer name shown as the current one (Desk Review)."""
+    out = str(text or "")
+    for name in LEGACY_OPERATORS:
+        out = out.replace(name, OPERATOR)
+    return out
 MIN_EV_PERCENT = 1.5
 _EV_TOL = 0.05                         # pct-points of rounding slack vs the recorded ev_percent
 
@@ -63,7 +80,7 @@ Dispatcher = Callable[[dict[str, Any]], str]
 
 
 class HITLGateError(PermissionError):
-    """An order was about to be dispatched without a valid Captain HZ sign-off."""
+    """An order was about to be dispatched without a valid Desk Review sign-off."""
 
 
 # ==========================================================================
@@ -100,19 +117,19 @@ def signoff_hash(pick: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(terms, separators=(",", ":")).encode()).hexdigest()
 
 
-def captain_hz_approval_gate(pick: dict[str, Any]) -> bool:
+def desk_review_gate(pick: dict[str, Any]) -> bool:
     """Mandatory checkpoint before any order payload is dispatched.
 
     True only when the pick (a) is a qualified +EV bet passing every
     quantitative filter and mandate, (b) is APPROVED, (c) carries an explicit
-    Captain HZ sign-off whose hash still matches its current terms, and
+    Desk Review sign-off whose hash still matches its current terms, and
     (d) has not already been dispatched.
     """
     try:
         if quantitative_filter_reasons(pick):
             return False
         return (pick.get("hitl_status") == HITL_APPROVED
-                and pick.get("signoff_by") == OPERATOR
+                and is_desk_signoff(pick.get("signoff_by"))
                 and bool(pick.get("signoff_at"))
                 and pick.get("signoff_hash") == signoff_hash(pick)
                 and not pick.get("dispatched_at"))
@@ -122,14 +139,14 @@ def captain_hz_approval_gate(pick: dict[str, Any]) -> bool:
 
 def sign_off(conn: sqlite3.Connection, pick_id: str, operator: str = OPERATOR,
              now: datetime | None = None, tier: str | None = None) -> dict[str, Any]:
-    """Record Captain HZ's explicit sign-off on a qualified pick.
+    """Record the human desk reviewer's explicit sign-off on a qualified pick.
 
     Pending picks are approved through the ledger first (committing the stake
     against bankroll and event caps). ``tier`` (free / premium, default free)
     picks the Discord card it goes to. Raises ValueError if the pick fails the
     quantitative filters, the tier is unknown or the game has already started
     (a sign-off must predate game time), PermissionError for any operator but
-    Captain HZ.
+    Desk Review.
     """
     if operator != OPERATOR:
         raise PermissionError(f"only {OPERATOR} may sign off, not {operator!r}")
@@ -141,7 +158,7 @@ def sign_off(conn: sqlite3.Connection, pick_id: str, operator: str = OPERATOR,
     if db.game_started(p, now):
         raise ValueError(f"{pick_id} started at {p['commence_time']}; a pick can't be signed "
                          f"off once its game has started")
-    # Captain HZ's own plays skip the +EV filters (no model price); the stake mandate holds.
+    # the desk's own plays skip the +EV filters (no model price); the stake mandate holds.
     reasons = (mandate_violations(p) if p.get("source") == db.SOURCE_MANUAL
                else quantitative_filter_reasons(p))
     if reasons:
@@ -171,13 +188,13 @@ def build_order_payload(pick: dict[str, Any]) -> dict[str, Any]:
 
 def dispatch_order(conn: sqlite3.Connection, pick_id: str, dispatcher: Dispatcher,
                    now: datetime | None = None) -> dict[str, Any]:
-    """Send one order through ``dispatcher`` -- only past the Captain HZ gate.
+    """Send one order through ``dispatcher`` -- only past the Desk Review gate.
 
     The pick is re-read from the ledger immediately before dispatch so a stale
     in-memory copy can never bypass the gate. Returns the payload sent.
     """
     p = db.get_pick(conn, pick_id)
-    if p is None or not captain_hz_approval_gate(p):
+    if p is None or not desk_review_gate(p):
         raise HITLGateError(f"{pick_id}: no valid {OPERATOR} sign-off; order NOT dispatched")
     payload = build_order_payload(p)
     ref = dispatcher(payload)
@@ -223,7 +240,7 @@ def run_trading_floor_cycle(
         fetch: Callable[..., dict[str, Any]] | None = None) -> CycleReport:
     """One end-to-end pass: prices -> edge -> sizing -> ledger -> HITL -> dispatch.
 
-    ``approver`` is Captain HZ's interactive confirmation (called once per
+    ``approver`` is the desk reviewer's interactive confirmation (called once per
     qualified, unsigned pick); without it nothing is signed. ``dispatcher``
     places a signed order and returns a reference; without it gate-passing
     picks are only listed as ready. Neither has a default that auto-approves.
@@ -276,7 +293,7 @@ def run_trading_floor_cycle(
     for p in db.fetch_picks(conn, "origin = ? AND result = 'UNSETTLED' AND signoff_at IS NOT "
                                   f"NULL AND dispatched_at IS NULL AND {db.PIPELINE_SQL}",
                             (origin,)):
-        if not captain_hz_approval_gate(p):
+        if not desk_review_gate(p):
             report.blocked.append((p["pick_id"], "sign-off no longer matches pick terms"))
             continue
         if dispatcher is None:

@@ -1,4 +1,4 @@
-"""Breeze Bets web desk: a local, zero-dependency web UI over data/takeover.db.
+"""Evra web desk: a local, zero-dependency web UI over data/takeover.db.
 
     python web_server.py                       # http://127.0.0.1:8000, 09:00 scheduler on
     python web_server.py --port 8010 --no-scheduler
@@ -10,7 +10,7 @@ API (JSON):
     GET  /api/slate[?origin=]         today's open picks grouped NBA / NFL (empty sports omitted)
     GET  /api/tracker[?origin=]       official (signed-off) unit P/L, ROI, W-L-V, curve, history
     GET  /api/discord-drop[?origin=]  today's signed-off free and premium cards (markdown)
-    POST /api/picks/{id}/approve      Captain HZ sign-off (run_pipeline.py --approve);
+    POST /api/picks/{id}/approve      Desk Review sign-off (run_pipeline.py --approve);
                                       {"tier": "free" | "premium"}, default free
     POST /api/picks/{id}/tier         {"tier": "free" | "premium"} moves a signed-off open pick
                                       (locks at game time; run_pipeline.py --set-tier)
@@ -25,7 +25,7 @@ API (JSON):
     POST /api/picks/{id}/punch        {"punched_at": UTC ISO | null, "proof_url": url | null} sets
                                       a backfill's pre-game Discord post time (before the game)
     POST /api/picks/{id}/delete       {"confirm": true} deletes a backfilled manual play (only those)
-    POST /api/picks/manual            logs Captain HZ's own straight bet or parlay, signed off:
+    POST /api/picks/manual            logs the desk's own straight bet or parlay, signed off:
                                       {"sport", "bet_type", "pick", "book", "odds", "units",
                                        "starts_at" (UTC ISO), "tier", "writeup"?, "event"?}
     POST /api/picks/approve-all       sign off every qualified unsigned pick on today's slate
@@ -67,6 +67,8 @@ from src.core.config import load_env  # noqa: E402
 from src.web import desk  # noqa: E402
 from src.web.public_export import PUBLIC_DIR, write_public_export  # noqa: E402
 from src.web.jobs import DailyScheduler, Job, JobBusy, JobRunner, next_run_at  # noqa: E402
+
+mimetypes.add_type("font/woff2", ".woff2")      # the desk's Sofia Sans; missing from some mimetypes tables
 
 STATIC_DIR = ROOT / "static"
 SETTINGS_PATH = ROOT / "data" / "web_desk.json"
@@ -314,7 +316,7 @@ class DeskApp:
 # ==========================================================================
 def make_handler(app: DeskApp) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "BreezeDesk/1.0"
+        server_version = "EvraDesk/1.0"
 
         def log_message(self, fmt: str, *args: Any) -> None:     # quiet by default
             if getattr(self.server, "verbose", False):
@@ -436,7 +438,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_scheduler:
         app.start_scheduler()
     host, port = server.server_address[:2]
-    print(f"[desk] Breeze Bets desk on http://{'localhost' if host == '127.0.0.1' else host}:"
+    print(f"[desk] Evra desk on http://{'localhost' if host == '127.0.0.1' else host}:"
           f"{port}  | mode {app.mode} | db {args.db} | 09:00 scheduler "
           f"{'off' if args.no_scheduler else 'on'}  (Ctrl+C to stop)")
     try:

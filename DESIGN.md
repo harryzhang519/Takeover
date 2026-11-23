@@ -1,5 +1,5 @@
 ---
-name: Breeze Bets
+name: Evra
 description: Every pick signed off before the game, and every result on an open public record.
 colors:
   bg-canvas: "#F6F7F9"
@@ -189,9 +189,9 @@ components:
     padding: "32px"
 ---
 
-# Design System: Breeze Bets
+# Design System: Evra
 
-Scope: this records the public site at `site/` only. The operator desk at `static/` (served by `web_server.py`) is an internal tool with its own dark look and is out of scope.
+Scope: the public site at `site/` and the private operator desk at `static/` (served by `web_server.py`) share this one system: the same tokens, Sofia Sans and the Evra logo. The desk uses denser sizes (14-15px body, 42px lead figure) but no other colours. Logo files live in `site/brand/` and `static/brand/` (kept byte-identical by `tests/test_evra_brand.py`): `evra-lockup.svg` (header, outlined wordmark, 256x100), `evra-mark.svg` (the E emblem) and `evra-favicon.svg` (square emblem; its black bars turn white on dark browser tabs).
 
 ## Overview
 
@@ -201,18 +201,18 @@ The record is a clean, open statement. Every pick is a white card on a light gro
 
 **Key Characteristics:**
 - Ground #F6F7F9 under everything; Pure white cards with a 1px Hairline border and an 8px radius.
-- Signal Ultramarine is the only accent: Discord buttons, the active filter, links and verifiable punch times.
+- Signal Ultramarine is the only accent: Discord buttons, the active filter, links and verifiable pre-game timestamps.
 - Results speak in Emerald (win, gains) and Crimson (loss, losses), each as ink on its own wash with a 1px border in the ink.
 - Graphite marks Premium: its chip, its tier badge and the premium card.
 - One family, Sofia Sans, sentence case, tight display tracking, tabular figures for every number.
-- One motion signature: a free play punched in since your last visit fades its time up once.
+- One motion signature: a free play dispatched since your last visit fades its time up once.
 
 ## Colors
 
 A light ground, white cards and near-black type, with one blue signal. Colour carries meaning (action, result, tier) and never decorates.
 
 ### Primary
-- **Signal Ultramarine** (brand-accent, #2E44FF): every action and link: the header and hero Join buttons, the Get free plays tab on each card, the premium CTA, the active filter pill, footer links, and a punch time that links to its Discord post. White on it is 6.2:1.
+- **Signal Ultramarine** (brand-accent, #2E44FF): every action and link: the header and hero Join buttons, the Get free plays tab on each card, the premium CTA, the active filter pill, footer links, and a pre-game timestamp that links to its Discord post. White on it is 6.2:1.
 - **Ultramarine, Pressed** (brand-accent-hover, #1F33E0): the hover and press state of ultramarine buttons.
 
 ### Secondary
@@ -248,7 +248,7 @@ A light ground, white cards and near-black type, with one blue signal. Colour ca
 - **Display** (800, clamp(38px, 10.4vw, 64px), 1.02, -0.035em): the hero hook only; 52 to 68px from 1080px.
 - **Headline** (800, clamp(28px, 7vw, 40px), 1.08, -0.03em): section heads; the premium heading reuses it in white, up to 44px.
 - **Lead Figure** (800, 34px, 28px on phones, -0.03em): the three lead totals.
-- **Punched Time** (800, clamp(28px, 7.6vw, 34px), -0.03em): a free play's punched-in time, the card's anchor.
+- **Punched Time** (800, clamp(28px, 7.6vw, 34px), -0.03em): a free play's dispatched time, the card's anchor.
 - **Title** (800, 22px, -0.02em): a pick's name on a card; the wordmark at 22px.
 - **Figure** (800, 20px): odds, book and units on a card; secondary totals at 18 to 20px.
 - **Body** (400, 17px, 1.5): prose; the lede at 18px; write-ups at 16px capped at 62ch.
@@ -289,7 +289,7 @@ Controls are 6px (buttons, the early-sample note), cards 8px (cards, the table c
 Pills with a 6px gap. Inactive: Mist with Slate text; hover darkens the Mist and the text to Obsidian. Active (aria-pressed): Ultramarine with white text.
 
 ### Free-play card (signature)
-A white card: a Slate header line (Free play, No.), the punched-in time as the anchor with a Mist "In" pill, the pick as a Title, a meta line, a three-cell row (odds, book, units) ruled in Hairline, the game line with a neutral Started pill once it starts, an optional write-up, and a full-width ultramarine Get free plays button.
+A white card: a Slate header line (Free play, No.), the dispatched time as the anchor with a Mist "Dispatched" pill, the pick as a Title, a meta line, a three-cell row (odds, book, units) ruled in Hairline, the game line with a neutral Started pill once it starts, an optional write-up, and a full-width ultramarine Get free plays button.
 
 ### Totals and tiers
 White cards. Three lead figures and three secondary figures divided by Hairlines; positive net units in Emerald, negative in Crimson. Tier cards carry their name as a pill: Free in Mist and Slate, Premium in Graphite and white.
@@ -297,7 +297,7 @@ White cards. Three lead figures and three secondary figures divided by Hairlines
 ### Record table
 One white card holding the table, rows edge to edge. Column heads in Slate 13px over a Hairline; rows alternate Pure and Mist with Hairline rules. Result badges: WIN in Emerald on its wash with an Emerald border, LOSS in Crimson on its wash with a Crimson border, PUSH and VOID in Slate on Mist with a Hairline border. Tier chips: Free in Mist, Premium in Graphite.
 
-### Punched in
+### Pre-game timestamp
 A recorded time is Obsidian text. A backfill's time that links to its Discord post is Ultramarine, underlined and followed by a drawn opens-elsewhere icon. A backfill with no pre-game time shows a BACKFILLED pill in Slate with a Hairline border.
 
 ### Media frame
@@ -317,7 +317,7 @@ A 2px Ultramarine outline with a 2px offset everywhere; white on the premium car
 - **Do** use Ultramarine for every action and link, and for nothing else.
 - **Do** use Emerald and Crimson only for results and net units.
 - **Do** set every number with tabular figures.
-- **Do** keep the motion to the one fade-up on a newly punched free play, and remove it under reduced motion.
+- **Do** keep the motion to the one fade-up on a newly dispatched free play, and remove it under reduced motion.
 
 ### Don't:
 - **Don't** add heavy shadows, glows, gradients, neon or card-stock textures.

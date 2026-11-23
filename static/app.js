@@ -1,4 +1,4 @@
-/* Breeze Bets desk: vanilla JS over the local API (web_server.py). */
+/* Evra desk: vanilla JS over the local API (web_server.py). */
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -22,6 +22,11 @@ const signed = (n, d = 2, suffix = "") => (n == null ? "--"
   : `${n > 0 ? "+" : n < 0 ? "-" : ""}${Math.abs(n).toFixed(d)}${suffix}`);
 const tone = (n) => (n == null || n === 0 ? "" : n > 0 ? "pos" : "neg");
 const edge = (v) => (v.ev_percent == null ? null : Number(v.ev_percent));
+// fair (game lines) or model (props) win probability, as a quiet pill under the edge
+function fairPill(v) {
+  const prob = v.kind === "prop" ? v.model_prob : v.fair_prob;
+  return prob == null ? "" : `<span class="pill pill-fair">${v.kind === "prop" ? "Model" : "Fair"} ${pct(prob)}</span>`;
+}
 
 function tip(iso) {
   if (!iso) return "Time TBD";
@@ -121,14 +126,14 @@ function unitsCell(v) {
 
 function actCell(v) {
   if (v.signed) {
-    return `<span class="r-signed">Signed</span>${tierChip(v.tier)}`;
+    return `<span class="r-signed">Approved</span>${tierChip(v.tier)}`;
   }
   if (v.started) {
-    return `<span class="closed">Sign-off closed</span>
+    return `<span class="closed">Approval closed</span>
       <button type="button" class="btn btn-mini btn-decline" data-act="decline">Decline</button>`;
   }
   return `<button type="button" class="btn btn-mini btn-approve" data-act="approve" data-tier="FREE"
-      aria-label="Approve ${esc(v.label)} as a free play">Approve free</button>
+      aria-label="Approve ${esc(v.label)} as a free play">Approve</button>
     <button type="button" class="btn btn-mini btn-premium" data-act="approve" data-tier="PREMIUM"
       aria-label="Approve ${esc(v.label)} for premium">Premium</button>
     <button type="button" class="btn btn-mini btn-decline" data-act="decline"
@@ -156,14 +161,14 @@ function details(v) {
   const rest = v.rest ? Object.entries(v.rest).map(([k, s]) => `${k}: ${s}`) : [];
   const move = v.tier && !v.tier_locked && TIER[v.tier]
     ? `<button type="button" class="btn btn-mini btn-undo" data-act="tier" data-tier="${TIER[v.tier].other}">Move to ${TIER[TIER[v.tier].other].card}</button>` : "";
-  const undo = v.undoable ? '<button type="button" class="btn btn-mini btn-undo" data-act="undo">Undo sign-off</button>' : "";
+  const undo = v.undoable ? '<button type="button" class="btn btn-mini btn-undo" data-act="undo">Undo approval</button>' : "";
   return `<div class="r-detail" id="d-${esc(v.pick_id)}">
     <dl class="d-stats">${rows.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join("")}</dl>
     ${list("Desk checks", v.checks)}
     ${v.thesis ? `<div class="d-block"><h4>Value thesis</h4><p>${esc(v.thesis)}</p></div>` : ""}
     ${list("Injuries", v.injuries)}${list("Rest", rest)}
     ${v.signed ? `<div class="d-actions">${tierChip(v.tier)}${move}${undo}
-      ${v.tier_locked ? '<span class="closed">Game started: card and sign-off locked</span>' : ""}</div>` : ""}
+      ${v.tier_locked ? '<span class="closed">Game started: card and approval locked</span>' : ""}</div>` : ""}
     ${v.gradable ? gradeButtons(v) : ""}
     ${backfillControls(v)}
     ${v.post ? postBlock(v) : ""}
@@ -175,8 +180,8 @@ function backfillControls(v) {
   if (!(v.source === "manual" && v.backfilled)) return "";
   const id = esc(v.pick_id);
   const punch = v.punched_at
-    ? `Punched in ${esc(new Date(v.punched_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}`
-    : "No pre-game punch time";
+    ? `Pre-game timestamp ${esc(new Date(v.punched_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}`
+    : "No pre-game timestamp";
   return `<div class="backfill" role="group" aria-label="Backfill ${esc(v.label)}">
     <label class="bf-public"><input type="checkbox" data-public="${id}" ${v.publish_backfill ? "checked" : ""}>
       Include on public site (labeled as Backfilled)</label>
@@ -184,7 +189,7 @@ function backfillControls(v) {
     <details class="bf-punch">
       <summary>${punch}${v.proof_url ? " · Discord link" : ""}</summary>
       <form class="bf-punch-form" data-punch="${id}">
-        <label>Punched in (before ${esc(new Date(v.commence_time).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))})
+        <label>Pre-game timestamp (before ${esc(new Date(v.commence_time).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))})
           <input type="datetime-local" name="punched_at" value="${esc(localInput(v.punched_at))}"></label>
         <label>Discord message URL
           <input type="url" name="proof_url" maxlength="300" value="${esc(v.proof_url || "")}" placeholder="https://discord.com/channels/…"></label>
@@ -222,7 +227,7 @@ async function saveUnitsForm(form) {
   try {
     const { pick } = await api(`/api/picks/${encodeURIComponent(id)}/units`, { method: "POST", body: { units: value } });
     toast(pick.result === "UNSETTLED"
-      ? `${pick.label} is now ${units(pick.units)}${pick.signed ? ", re-signed on the new stake" : ""}.`
+      ? `${pick.label} is now ${units(pick.units)}${pick.signed ? ", re-approved on the new stake" : ""}.`
       : `${pick.label} is now ${units(pick.units)}; ${badgeText(pick.result)} nets ${signed(pick.net_units, 2, "u")}.`);
     await refreshAll();
   } catch (e) { toast(`Units not changed: ${e.message}`, true); }
@@ -243,7 +248,7 @@ async function savePunch(form) {
   const body = { punched_at: raw ? new Date(raw).toISOString() : null, proof_url: form.proof_url.value.trim() || null };
   try {
     await api(`/api/picks/${encodeURIComponent(id)}/punch`, { method: "POST", body });
-    toast(raw ? `${v?.label || "Backfill"} now shows its pre-game punch time.` : `${v?.label || "Backfill"} has no punch time; the site shows Backfilled.`);
+    toast(raw ? `${v?.label || "Backfill"} now shows its pre-game timestamp.` : `${v?.label || "Backfill"} has no pre-game timestamp; the site shows Backfilled.`);
     await refreshAll();
   } catch (e) { toast(`Not saved: ${e.message}`, true); }
 }
@@ -285,7 +290,7 @@ function gradeButtons(v) {
 function row(v) {
   const open = state.open.has(v.pick_id);
   const e = edge(v);
-  const status = v.signed ? `signed off, ${TIER[v.tier]?.card || ""}` : v.started ? "started, sign-off closed" : "awaiting sign-off";
+  const status = v.signed ? `approved, ${TIER[v.tier]?.card || ""}` : v.started ? "started, approval closed" : "awaiting desk review";
   return `<li class="row${v.signed ? " signed" : ""}${open ? " open" : ""}${v.source === "manual" ? " own-play" : ""}"
       tabindex="0" data-id="${esc(v.pick_id)}" title="${esc(v.pick_id)}" aria-expanded="${open}"
       aria-label="${esc(v.label)}, ${status}">
@@ -293,10 +298,12 @@ function row(v) {
       <div class="r-pick">
         <span class="r-tag">${esc(v.league)} ${esc(v.market_label)}${v.backfilled ? ` · Backfilled${v.publish_backfill ? ", public" : ", desk only"}` : ""}</span>
         <span class="r-label">${esc(v.label)}</span>
+        ${v.event ? `<span class="r-event">${esc(v.event)} · ${esc(tip(v.commence_time))}</span>` : ""}
         <span class="r-why">${esc(v.reason)}</span>
       </div>
       <div class="r-price"><span class="r-odds">${odds(v.offered_american)}</span><span class="r-book">${esc(v.bookmaker || "")}</span></div>
-      <div class="r-edge ${e == null ? "" : tone(e)}">${e == null ? "&mdash;" : signed(e, 1, "%")}</div>
+      <div class="r-edge">${e == null ? '<span class="pill">Own play</span>'
+        : `<span class="pill pill-edge ${tone(e)}">${signed(e, 1, "%")} edge</span>`}${fairPill(v)}</div>
       <div class="r-size">${unitsCell(v)}</div>
       <div class="r-act">${actCell(v)}</div>
     </div>
@@ -380,8 +387,8 @@ function renderSlate() {
   const tc = sl.tier_counts || {};
   const cards = sl.signed_count ? ` (free ${tc.FREE || 0}, premium ${tc.PREMIUM || 0})` : "";
   $("slate-note").textContent = sl.queue_count
-    ? `Captain HZ sign-off queue: ${sl.queue_count} waiting, ${sl.signed_count} signed${cards}`
-    : `Captain HZ sign-off queue is clear${sl.signed_count ? `, ${sl.signed_count} signed${cards}` : ""}`;
+    ? `Desk review: ${sl.queue_count} awaiting approval, ${sl.signed_count} approved${cards}`
+    : `Desk review queue is clear${sl.signed_count ? `, ${sl.signed_count} approved${cards}` : ""}`;
   const stale = $("stale");
   stale.hidden = !sl.stale_open;
   stale.textContent = sl.stale_open
@@ -394,17 +401,17 @@ function renderSlate() {
       Run the 9:00 scan now, let the desk run it at 9:00 AM, or add a manual pick.</p></div>`;
     return;
   }
-  const head = `<div class="r-head" aria-hidden="true"><span>Pick</span><span>Price</span><span>Edge</span><span>Units</span><span></span></div>`;
+  const head = `<div class="r-head" aria-hidden="true"><span>Pick</span><span>Price</span><span>Edge · fair</span><span>Units</span><span>Desk review</span></div>`;
   box.innerHTML = sl.sports.map((sp) => {
     const picks = [...sp.games, ...sp.props];
     const queue = picks.filter((v) => !v.signed).sort(byEdge);
     const done = picks.filter((v) => v.signed).sort(byEdge);
     return `<section class="sport" aria-label="${esc(sp.league)}">
       <div class="sport-head"><span class="sport-name">${esc(sp.league)}</span>
-        <span class="sport-meta">${sp.queue} to sign, ${sp.signed} signed (${units(sp.signed_units)})</span></div>
+        <span class="sport-meta">${sp.queue} to review, ${sp.signed} approved (${units(sp.signed_units)})</span></div>
       ${head}
       ${queue.length ? `<ol class="rows">${queue.map(row).join("")}</ol>` : ""}
-      ${done.length ? `<p class="rows-sub">Signed off</p><ol class="rows">${done.map(row).join("")}</ol>` : ""}
+      ${done.length ? `<p class="rows-sub">Approved</p><ol class="rows">${done.map(row).join("")}</ol>` : ""}
     </section>`;
   }).join("");
   focusRow(Math.min(state.focus, rows().length - 1), false);
@@ -511,7 +518,7 @@ async function copyCard(tier) {
     const d = await loadDrop();
     const card = d.cards.find((c) => c.tier === tier);
     const ok = await copyText(card.markdown);
-    toast(ok ? `${TIER[tier].name} card copied. Signed-off picks only.`
+    toast(ok ? `${TIER[tier].name} card copied. Approved picks only.`
       : "Copy blocked by the browser. Select the card text in the ledger.", !ok);
   } catch (e) { toast(e.message, true); }
 }
@@ -576,7 +583,7 @@ async function saveUnits(input) {
   try {
     const { pick } = await api(`/api/picks/${encodeURIComponent(id)}/units`,
       { method: "POST", body: { units: value } });
-    toast(`${pick.label} is now ${units(pick.units)}${pick.signed ? ", re-signed on the new stake" : ""}.`);
+    toast(`${pick.label} is now ${units(pick.units)}${pick.signed ? ", re-approved on the new stake" : ""}.`);
     await refreshAll();
   } catch (e) {
     input.value = before;
@@ -660,7 +667,7 @@ function syncBackfill() {
     box.querySelectorAll(".m-punch input").forEach((i) => { i.value = ""; });
   }
   box.hidden = !past;
-  $("m-submit").textContent = past ? "Log backfilled play" : "Log and sign off";
+  $("m-submit").textContent = past ? "Log backfilled play" : "Log and approve";
 }
 
 async function submitManual(e) {
@@ -685,7 +692,7 @@ async function submitManual(e) {
     syncBackfill();
     toast(pick.backfilled
       ? `Backfilled ${pick.label}, ${units(pick.units)}${pick.result !== "UNSETTLED" ? `, graded ${badgeText(pick.result)}` : ""}; ${pick.publish_backfill ? "on the public site as Backfilled" : "desk only"}.`
-      : `Logged and signed off ${pick.label}, ${units(pick.units)}, ${TIER[pick.tier].card}.`);
+      : `Logged and approved ${pick.label}, ${units(pick.units)}, ${TIER[pick.tier].card}.`);
     await refreshAll();
   } catch (ex) {
     err.textContent = ex.message; err.hidden = false;
@@ -767,7 +774,7 @@ function wire() {
     state.busy = true;
     try {
       const r = await api("/api/picks/approve-all", { method: "POST" });
-      toast(`Signed off ${r.approved.length} qualified pick${r.approved.length === 1 ? "" : "s"}`
+      toast(`Approved ${r.approved.length} qualified pick${r.approved.length === 1 ? "" : "s"}`
         + (r.skipped.length ? `; ${r.skipped.length} held back (${r.skipped[0].reason})` : "."));
       await refreshAll();
     } catch (e) { toast(e.message, true); } finally { state.busy = false; }
@@ -805,7 +812,7 @@ function wire() {
     } else if (k === "a" || k === "p" || k === "d") {
       if (!r || r.classList.contains("signed")) return;
       if (k === "d") { act(r.dataset.id, "decline"); return; }
-      if (findPick(r.dataset.id)?.started) { toast("That game has started. Sign-off is closed.", true); return; }
+      if (findPick(r.dataset.id)?.started) { toast("That game has started. Approval is closed.", true); return; }
       act(r.dataset.id, "approve", k === "p" ? "PREMIUM" : "FREE");
     } else if (k === "t") {
       const v = r && findPick(r.dataset.id);

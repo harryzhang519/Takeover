@@ -31,7 +31,7 @@ from src.core import database as db  # noqa: E402
 from src.core import manual_picks as mp  # noqa: E402
 from src.core.engine import HITL_APPROVED, HITL_PENDING  # noqa: E402
 from src.core.ledger import Ledger  # noqa: E402
-from src.core.orchestrator import captain_hz_approval_gate, signoff_hash  # noqa: E402
+from src.core.orchestrator import desk_review_gate, signoff_hash  # noqa: E402
 from src.core.schema_validator import load_schema, validate  # noqa: E402
 from src.core.units import set_units  # noqa: E402
 from src.data.settler import (  # noqa: E402
@@ -107,7 +107,7 @@ def test_units_edit_after_approval_re_signs_and_flows_everywhere(conn, tmp_path)
     row = db.get_pick(conn, "PK-a00000000002")
     assert v["signed"] and v["units"] == 0.5
     assert row["signoff_hash"] != old_hash and row["signoff_hash"] == signoff_hash(row)
-    assert captain_hz_approval_gate(row)                    # still a valid sign-off
+    assert desk_review_gate(row)                    # still a valid sign-off
     assert _journal(led, "PK-a00000000002") == -0.5         # committed 1.0, released 0.5
     assert "(0.50u)" in desk.discord_drop(conn, LIVE, NOW, "FREE")
     assert desk.tracker(conn, LIVE, NOW)["summary"]["open_units"] == 0.5
@@ -236,7 +236,7 @@ def test_manual_straight_is_logged_signed_off_and_on_the_card(conn) -> None:
     row = db.get_pick(conn, v["pick_id"])
     assert row["source"] == "manual" and row["bet_type"] == "straight"
     assert row["market_type"] == "manual" and row["hitl_status"] == HITL_APPROVED
-    assert row["signoff_by"] == "Captain HZ" and row["signoff_at"] == db.iso(NOW)
+    assert row["signoff_by"] == "Desk Review" and row["signoff_at"] == db.iso(NOW)
     assert row["tier"] == "FREE" and row["kelly_units"] == 1.5 and row["offered_american"] == -110
     assert row["discord_writeup"] == "Boston at home, rested."
     assert v["label"] == "Celtics -3.5" and v["market_label"] == "Straight" and v["league"] == "NBA"
@@ -285,7 +285,7 @@ def test_past_manual_pick_is_backfilled_and_graded_in_one_step(conn) -> None:
     assert row["backfilled"] == 1 and row["publish_backfill"] == 0
     assert row["result"] == "WIN" and row["net_units"] == 3.75 and row["settled_at"] == db.iso(NOW)
     assert row["signoff_at"] == db.iso(NOW) > row["commence_time"]   # honest: logged now
-    assert "backfilled by Captain HZ" in row["hitl_reason"]
+    assert "backfilled by Desk Review" in row["hitl_reason"]
     assert v["backfilled"] and not v["publish_backfill"] and "desk only" in v["reason"]
     led = Ledger(conn, LIVE)
     assert _journal(led, v["pick_id"]) == 3.75             # -1.5 committed, +5.25 paid out
@@ -813,7 +813,7 @@ def test_settled_record_is_ordered_by_game_start(conn) -> None:
     """A backfill logged today for last week lands at last week, not at the top."""
     _record(conn, _pick("PK-ab0000000001", hours=-50), _pick("PK-ab0000000002", hours=-26))
     for pid, hours in (("PK-ab0000000001", -50), ("PK-ab0000000002", -26)):
-        db.update_pick(conn, pid, hitl_status=HITL_APPROVED, signoff_by="Captain HZ",
+        db.update_pick(conn, pid, hitl_status=HITL_APPROVED, signoff_by="Desk Review",
                        signoff_at=db.iso(NOW + timedelta(hours=hours - 1)), tier="FREE")
         Ledger(conn, LIVE).settle_position(pid, "WIN", NOW + timedelta(hours=hours + 3))
     old = _manual(conn, hours=-24 * 7, result="win", publish="on", pick="Last week ML")

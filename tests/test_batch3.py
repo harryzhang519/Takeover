@@ -1,4 +1,4 @@
-"""Batch 3 tests: ledger & bankroll (Phase 8), Captain HZ HITL gate and
+"""Batch 3 tests: ledger & bankroll (Phase 8), Desk Review HITL gate and
 trading-floor orchestration (Phase 9), automated settlement (Phase 10).
 
 Every test uses a throwaway SQLite file under tmp_path; nothing touches the
@@ -39,7 +39,7 @@ from src.core.ledger import (  # noqa: E402
 )
 from src.core.orchestrator import (  # noqa: E402
     HITLGateError,
-    captain_hz_approval_gate,
+    desk_review_gate,
     dispatch_order,
     quantitative_filter_reasons,
     run_trading_floor_cycle,
@@ -291,7 +291,7 @@ class TestBankroll:
 
 
 # ==========================================================================
-# PART 2: Captain HZ gate & orchestration
+# PART 2: Desk Review gate & orchestration
 # ==========================================================================
 
 class TestApprovalGate:
@@ -299,13 +299,13 @@ class TestApprovalGate:
         ledger.record_position(make_pick())
         p = db.get_pick(ledger.conn, "P1")
         assert not quantitative_filter_reasons(p)
-        assert captain_hz_approval_gate(p) is False
+        assert desk_review_gate(p) is False
 
     def test_signoff_opens_gate(self, conn, ledger):
         ledger.record_position(make_pick())
         p = sign_off(conn, "P1", now=NOW)
-        assert p["signoff_by"] == "Captain HZ" and p["signoff_at"] == db.iso(NOW)
-        assert captain_hz_approval_gate(p) is True
+        assert p["signoff_by"] == "Desk Review" and p["signoff_at"] == db.iso(NOW)
+        assert desk_review_gate(p) is True
 
     @pytest.mark.parametrize("field,value", [("offered_american", 115), ("kelly_units", 1.9),
                                              ("selection", AWAY), ("bookmaker", "FanDuel")])
@@ -313,15 +313,15 @@ class TestApprovalGate:
         ledger.record_position(make_pick())
         p = sign_off(conn, "P1")
         p[field] = value
-        assert captain_hz_approval_gate(p) is False
+        assert desk_review_gate(p) is False
 
     def test_forged_signoff_rejected(self, ledger):
         ledger.record_position(make_pick())
         p = db.get_pick(ledger.conn, "P1")
-        p.update(signoff_by="Captain HZ", signoff_at="2026-11-10T00:00:00Z", signoff_hash="x")
-        assert captain_hz_approval_gate(p) is False
+        p.update(signoff_by="Desk Review", signoff_at="2026-11-10T00:00:00Z", signoff_hash="x")
+        assert desk_review_gate(p) is False
         p.update(signoff_by="Someone Else", signoff_hash=orch.signoff_hash(p))
-        assert captain_hz_approval_gate(p) is False
+        assert desk_review_gate(p) is False
 
     def test_unqualified_picks_never_pass(self, conn, ledger):
         ledger.record_position(make_pick("LOW", fair=0.46))          # EV +1.2% < 1.5%
@@ -329,9 +329,9 @@ class TestApprovalGate:
         with pytest.raises(ValueError, match="not a qualified"):
             sign_off(conn, "LOW")
         bad = make_pick(american=-140)
-        bad.update(signoff_by="Captain HZ", signoff_at="t", signoff_hash=orch.signoff_hash(bad))
-        assert captain_hz_approval_gate(bad) is False
-        assert captain_hz_approval_gate({}) is False
+        bad.update(signoff_by="Desk Review", signoff_at="t", signoff_hash=orch.signoff_hash(bad))
+        assert desk_review_gate(bad) is False
+        assert desk_review_gate({}) is False
 
     def test_only_captain_hz(self, conn, ledger):
         ledger.record_position(make_pick())
@@ -341,7 +341,7 @@ class TestApprovalGate:
     def test_signoff_of_pending_commits_through_ledger(self, conn, ledger):
         ledger.record_position(make_pick(status=HITL_PENDING, units=1.5))
         p = sign_off(conn, "P1")
-        assert p["hitl_status"] == HITL_APPROVED and "Captain HZ" in p["hitl_reason"]
+        assert p["hitl_status"] == HITL_APPROVED and "Desk Review" in p["hitl_reason"]
         assert ledger.state().exposure == pytest.approx(1.5)
 
 
@@ -360,7 +360,7 @@ class TestDispatch:
         payload = dispatch_order(conn, "P1", lambda o: sent.append(o) or "BR-1", NOW)
         assert sent == [payload]
         assert payload["bet_type"] == "single" and payload["stake_units"] == 1.0
-        assert payload["american_odds"] == 120 and payload["signoff"]["by"] == "Captain HZ"
+        assert payload["american_odds"] == 120 and payload["signoff"]["by"] == "Desk Review"
         p = db.get_pick(conn, "P1")
         assert p["dispatched_at"] == db.iso(NOW) and p["dispatch_ref"] == "BR-1"
         with pytest.raises(HITLGateError):
@@ -438,7 +438,7 @@ class TestTradingFloorCycle:
                                     settle=True, output_path=tmp_path / "scan.json")
         assert r.mode == "MOCK" and r.scanned > 0
         assert r.dispatched and len(sent) == len(r.dispatched)
-        assert all(o["signoff"]["by"] == "Captain HZ" for o in sent)
+        assert all(o["signoff"]["by"] == "Desk Review" for o in sent)
         assert all(o["american_odds"] >= -130 for o in sent)
         assert all(o["stake_units"] <= MAX_STAKE_UNITS for o in sent)
         assert r.settlement["grading"]["graded"] > 0

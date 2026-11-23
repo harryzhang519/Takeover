@@ -208,7 +208,7 @@ def test_private_and_premium_open_data_never_appears(ledger_mix) -> None:
 
 
 def test_hard_filter_requires_signoff_strictly_before_start() -> None:
-    base = {"origin": LIVE, "hitl_status": HITL_APPROVED, "signoff_by": "Captain HZ",
+    base = {"origin": LIVE, "hitl_status": HITL_APPROVED, "signoff_by": "Desk Review",
             "commence_time": "2026-11-14T20:00:00Z"}
     assert pe.is_public({**base, "signoff_at": "2026-11-14T19:59:59Z"})
     assert not pe.is_public({**base, "signoff_at": "2026-11-14T20:00:00Z"})   # at tip-off
@@ -251,7 +251,7 @@ def test_randomized_ledgers_never_leak(tmp_path, seed) -> None:
                                         HITL_DECLINED, "REJECTED"]),
              "origin": rng.choice([LIVE, LIVE, MOCK, db.ORIGIN_SEED]),
              "tier": rng.choice(["FREE", "PREMIUM", None]),
-             "signoff_by": "Captain HZ" if signed else None,
+             "signoff_by": "Desk Review" if signed else None,
              "signoff_at": db.iso(start + timedelta(minutes=rng.uniform(-600, 120)))
              if signed else None,
              "result": result,

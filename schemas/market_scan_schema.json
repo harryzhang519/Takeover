@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://breeze.local/schemas/market_scan_schema.json",
   "title": "Market Scan Output",
-  "description": "Quant scan output. Straight singles only, offered odds -130 or longer, EV >= 1.5%, quarter-Kelly capped at 2.0u per single and per event. Reports to Captain HZ.",
+  "description": "Quant scan output. Straight singles only, offered odds -130 or longer, EV >= 1.5%, quarter-Kelly capped at 2.0u per single and per event. Reports to Desk Review.",
   "type": "object",
   "required": [
     "timestamp",
@@ -24,7 +24,7 @@
     "operating_authority": {
       "type": "string",
       "enum": [
-        "Captain HZ"
+        "Desk Review"
       ]
     },
     "mode": {

@@ -1,23 +1,23 @@
-"""Read models and Captain HZ actions behind the local web desk.
+"""Read models and Desk Review actions behind the local web desk.
 
 Everything here reads and writes ``ledger_picks`` through the same code paths
 the CLI uses, so the browser can never do something ``run_pipeline.py`` would
 refuse:
 
-    approve      orchestrator.sign_off      pending -> APPROVED + Captain HZ sign-off
+    approve      orchestrator.sign_off      pending -> APPROVED + Desk Review sign-off
     decline      Ledger.decline_position    -> DECLINED (no stake, no exposure)
     undo         Ledger.undo_decision       APPROVED / DECLINED -> PENDING_CAPTAIN_HZ
     write-ups    writeup_generator          capper blurb, generated on approval only
     slate        open picks for today, grouped NBA / NFL (empty sports omitted)
     tier         free / premium card for a signed-off pick; locks at game time
     units        resize any queued or official pick, open or graded (a graded pick's net is redone)
-    manual       Captain HZ logs his own straight bet or parlay (signed off on entry)
+    manual       the desk logs its own straight bet or parlay (signed off on entry)
     grade        settle a manual pick Win / Loss / Push / Void (pipeline picks settle
                  from final scores)
     public       switch a backfilled manual play on or off the public site
     punch        set a backfill's pre-game punched-in time and Discord link
     delete       remove a mistaken backfilled manual play (nothing else can be deleted)
-    tracker      official picks only: APPROVED *and* signed off by Captain HZ
+    tracker      official picks only: APPROVED *and* signed off by Desk Review
     discord      free and premium cards of signed-off open picks, written to OUTBOX
 
 Tracker math (all in units):
@@ -44,7 +44,8 @@ from src.core import database as db
 from src.core import manual_picks as mp
 from src.core.engine import HITL_APPROVED, HITL_DECLINED, HITL_PENDING
 from src.core.ledger import MAX_MANUAL_UNITS, Ledger, undo_pick_decision
-from src.core.orchestrator import OPERATOR, quantitative_filter_reasons, sign_off
+from src.core.orchestrator import (OPERATOR, display_actor, quantitative_filter_reasons,
+                                   sign_off)
 from src.core.prop_model import PROP_MARKETS, is_prop_market
 from src.core.tiers import (
     DEFAULT_TIER,
@@ -168,7 +169,7 @@ _AUDIT = re.compile(r"^(Approved|Undone|Declined|Units|Manual) ")
 
 def _checks(p: dict[str, Any]) -> list[str]:
     """The pipeline's technical notes (divergence, sharp-only EV, trims ...), minus audit lines."""
-    parts = (s.strip() for s in (p.get("hitl_reason") or "").replace("|", ";").split(";"))
+    parts = (s.strip() for s in display_actor(p.get("hitl_reason")).replace("|", ";").split(";"))
     return [s for s in parts if s and not _AUDIT.match(s)]
 
 
@@ -198,7 +199,7 @@ def pick_view(p: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
         "offered_decimal": p.get("offered_decimal"), "fair_prob": p.get("fair_prob"),
         "model_prob": p.get("model_prob"), "ev_percent": p.get("ev_percent"),
         "units": float(p.get("kelly_units") or 0.0), "hitl_status": p.get("hitl_status"),
-        "hitl_reason": p.get("hitl_reason") or "", "signed": bool(p.get("signoff_at")),
+        "hitl_reason": display_actor(p.get("hitl_reason")), "signed": bool(p.get("signoff_at")),
         "signoff_at": p.get("signoff_at"), "commence_time": commence,
         "started": bool(commence) and db.parse_ts(commence) <= now,
         "projection": projection,
@@ -279,7 +280,7 @@ def leagues_in(views: list[dict[str, Any]]) -> list[str]:
 
 
 # ==========================================================================
-# Captain HZ actions
+# Desk Review actions
 # ==========================================================================
 def _require(conn: sqlite3.Connection, pick_id: str) -> dict[str, Any]:
     p = db.get_pick(conn, pick_id)
@@ -290,7 +291,7 @@ def _require(conn: sqlite3.Connection, pick_id: str) -> dict[str, Any]:
 
 def approve(conn: sqlite3.Connection, pick_id: str, now: datetime | None = None,
             tier: str | None = None) -> dict[str, Any]:
-    """Captain HZ sign-off (same path as ``run_pipeline.py --approve``).
+    """Desk Review sign-off (same path as ``run_pipeline.py --approve``).
 
     ``tier`` picks the card: free (the default) or premium. Approving a pick
     that is already signed off only moves it when a different tier is named.
@@ -312,7 +313,7 @@ def approve(conn: sqlite3.Connection, pick_id: str, now: datetime | None = None,
         p = sign_off(conn, pick_id, now=now, tier=wanted)
     except (KeyError, ValueError, PermissionError) as exc:
         raise DeskError(str(exc).strip("'\"")) from exc
-    if not mp.is_manual(p):                 # Captain HZ's own play keeps his own write-up
+    if not mp.is_manual(p):                 # the desk's own play keeps its own write-up
         p = _ensure_writeup(conn, pick_id) or p
     return with_post(pick_view(p, now))
 
@@ -346,7 +347,7 @@ def _flag(value: Any) -> bool:
 
 def add_manual(conn: sqlite3.Connection, origin: str, form: dict[str, Any],
                now: datetime | None = None) -> dict[str, Any]:
-    """Log Captain HZ's own straight bet or parlay, signed off on entry (src/core/manual_picks.py)."""
+    """Log the desk's own straight bet or parlay, signed off on entry (src/core/manual_picks.py)."""
     _check_origin(origin)
     try:
         p = mp.create_manual_pick(
@@ -396,7 +397,7 @@ def delete_backfill(conn: sqlite3.Connection, pick_id: str,
 
 def grade(conn: sqlite3.Connection, pick_id: str, result: Any,
           now: datetime | None = None) -> dict[str, Any]:
-    """Captain HZ grades a manual pick Win / Loss / Push / Void."""
+    """Desk Review grades a manual pick Win / Loss / Push / Void."""
     _require(conn, pick_id)
     try:
         p = mp.settle_manual_pick(conn, pick_id, result, now)
@@ -435,7 +436,7 @@ def regenerate_writeup(conn: sqlite3.Connection, pick_id: str, now: datetime | N
 
 def save_writeup(conn: sqlite3.Connection, pick_id: str, text: str,
                  now: datetime | None = None) -> dict[str, Any]:
-    """Store Captain HZ's own edit of an approved pick's write-up."""
+    """Store the desk's own edit of an approved pick's write-up."""
     _require(conn, pick_id)
     try:
         p = wg.save_custom_writeup(conn, pick_id, text)
@@ -447,7 +448,7 @@ def save_writeup(conn: sqlite3.Connection, pick_id: str, text: str,
 
 def decline(conn: sqlite3.Connection, pick_id: str, now: datetime | None = None
             ) -> dict[str, Any]:
-    """Captain HZ passes: DECLINED, out of the queue, the tracker and the drop."""
+    """Desk Review passes: DECLINED, out of the queue, the tracker and the drop."""
     p = _require(conn, pick_id)
     ts = db.iso(now or db.utcnow())
     try:
@@ -459,7 +460,7 @@ def decline(conn: sqlite3.Connection, pick_id: str, now: datetime | None = None
 
 def undo(conn: sqlite3.Connection, pick_id: str, now: datetime | None = None
          ) -> dict[str, Any]:
-    """Pull an approved or declined open pick back into the Captain HZ queue."""
+    """Pull an approved or declined open pick back into the Desk Review queue."""
     _require(conn, pick_id)
     ts = db.iso(now or db.utcnow())
     try:

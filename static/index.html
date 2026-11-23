@@ -3,24 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Breeze Bets Desk</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap">
+  <title>Evra Desk</title>
+  <meta name="theme-color" content="#F6F7F9">
+  <link rel="icon" href="/static/brand/evra-favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/sofia-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <header class="board" aria-label="Desk scoreboard">
     <div class="board-top">
       <div class="brand">
-        <span class="brand-name">Breeze Bets</span>
-        <span class="brand-sub">Captain HZ trading desk</span>
+        <img class="brand-logo" src="/static/brand/evra-lockup.svg" alt="Evra" width="256" height="100">
+        <span class="brand-sub">Quantitative trading desk</span>
       </div>
       <div class="mode" role="group" aria-label="Data mode">
         <button type="button" class="mode-btn" data-mode="live" aria-pressed="false">Live</button>
         <button type="button" class="mode-btn" data-mode="mock" aria-pressed="false">Mock</button>
       </div>
     </div>
+
+    <ol class="flow" aria-label="Desk workflow">
+      <li><span class="flow-n">1</span>Odds Scan</li>
+      <li><span class="flow-n">2</span>Edge &amp; Sizing</li>
+      <li><span class="flow-n">3</span>Desk Review</li>
+      <li><span class="flow-n">4</span>Dispatch</li>
+      <li><span class="flow-n">5</span>Verified Ledger</li>
+    </ol>
 
     <dl class="kpis">
       <div class="kpi kpi-lead"><dt>Net units</dt><dd id="k-net">--</dd></div>
@@ -45,10 +53,14 @@
   <main class="floor">
     <section class="slate" aria-labelledby="slate-h">
       <div class="col-head">
-        <h1 id="slate-h">9:00 AM Desk Slate</h1>
-        <p class="col-note" id="slate-note">Captain HZ sign-off queue</p>
+        <div>
+          <p class="eyebrow">Odds Scan · Edge &amp; Sizing · Desk Review</p>
+          <h1 id="slate-h">Daily Slate</h1>
+        </div>
+        <p class="col-note" id="slate-note">Desk review queue</p>
       </div>
-      <p class="keys">Keys: <kbd>J</kbd>/<kbd>K</kbd> move, <kbd>Enter</kbd> details, <kbd>A</kbd> approve as a free play, <kbd>P</kbd> approve for premium, <kbd>U</kbd> edit units, <kbd>T</kbd> switch a signed pick's card, <kbd>D</kbd> decline, <kbd>Z</kbd> undo the last one, <kbd>M</kbd> add a manual pick. Click a row for its details.</p>
+      <p class="review-note">Human in the loop: every model-generated pick needs a reviewer's approval before it is dispatched, so a black-box error or a model hallucination never reaches a card. Approval closes when the game starts.</p>
+      <p class="keys">Keys: <kbd>J</kbd>/<kbd>K</kbd> move, <kbd>Enter</kbd> details, <kbd>A</kbd> approve as a free play, <kbd>P</kbd> approve for premium, <kbd>U</kbd> edit units, <kbd>T</kbd> switch an approved pick's card, <kbd>D</kbd> decline, <kbd>Z</kbd> undo the last one, <kbd>M</kbd> add a manual pick. Click a row for its details.</p>
       <div id="stale" class="notice" hidden></div>
       <div id="sports"></div>
       <details class="declined" id="declined" hidden>
@@ -59,8 +71,11 @@
 
     <aside class="ledger" aria-labelledby="ledger-h">
       <div class="col-head">
-        <h2 id="ledger-h">Verified Ledger</h2>
-        <p class="col-note">Units only, signed-off plays</p>
+        <div>
+          <p class="eyebrow">Dispatch · Verified Ledger</p>
+          <h2 id="ledger-h">Verified Ledger</h2>
+        </div>
+        <p class="col-note">Units only, approved plays</p>
       </div>
 
       <table class="split" aria-label="Performance by segment">
@@ -69,7 +84,7 @@
       </table>
 
       <figure class="curve">
-        <figcaption>Cumulative units, signed-off picks</figcaption>
+        <figcaption>Cumulative units, approved picks</figcaption>
         <div id="curve"></div>
       </figure>
 
@@ -79,14 +94,14 @@
       <h3 class="sub-h">Settled</h3>
       <ol class="hist" id="settled-list"></ol>
 
-      <h3 class="sub-h">Discord cards</h3>
-      <p class="col-note">Signed-off open picks only, one card per audience.</p>
+      <h3 class="sub-h">Dispatch: Discord cards</h3>
+      <p class="col-note">Approved open picks only, one card per audience.</p>
       <div id="cards"></div>
     </aside>
   </main>
 
   <footer class="rules">
-    <p>AI desk picks: straight singles only. Game lines size at quarter-Kelly up to 2.00u; official player props are 1.00u flat. Per game: 2.0u game lines, 2.0u props, 4.0u combined. Pass if juice moves past -130. Manual picks are your own plays, parlays allowed, up to 10.00u. Cards and sign-offs lock at game time; units stay editable, and a graded pick's net is redone on the new size.</p>
+    <p>AI desk picks: straight singles only. Game lines size at quarter-Kelly up to 2.00u; official player props are 1.00u flat. Per game: 2.0u game lines, 2.0u props, 4.0u combined. Pass if juice moves past -130. Manual picks are your own plays, parlays allowed, up to 10.00u. Cards and approvals lock at game time; units stay editable, and a graded pick's net is redone on the new size.</p>
   </footer>
 
   <dialog class="manual" id="manual" aria-labelledby="manual-h">
@@ -95,7 +110,7 @@
         <h2 id="manual-h">Add manual pick</h2>
         <button type="button" class="m-close" id="m-close" aria-label="Close">&#x2715;</button>
       </div>
-      <p class="m-note">Your own play, logged and signed off now. It goes on the record like a desk pick, with no model price, and you grade it yourself.</p>
+      <p class="m-note">A desk play, logged and approved now. It goes on the record like a desk pick, with no model price, and you grade it yourself.</p>
       <div class="m-grid">
         <label class="m-field">Sport<select name="sport" id="m-sport" required></select></label>
         <fieldset class="m-field m-seg"><legend>Bet type</legend>
@@ -125,7 +140,7 @@
           </fieldset>
           <label class="m-check"><input type="checkbox" name="publish" id="m-publish"> Include on public site (labeled as Backfilled)</label>
           <div class="m-punch">
-            <label class="m-field"><span>Punched in <span class="m-opt">optional, Discord post time</span></span>
+            <label class="m-field"><span>Pre-game timestamp <span class="m-opt">optional, Discord post time</span></span>
               <input name="punched_at" id="m-punched" type="datetime-local"></label>
             <label class="m-field"><span>Discord message URL <span class="m-opt">optional, proof</span></span>
               <input name="proof_url" type="url" maxlength="300" placeholder="https://discord.com/channels/…"></label>
@@ -139,7 +154,7 @@
         <option>Kalshi</option><option>Polymarket</option></datalist>
       <p class="m-error" id="m-error" role="alert" hidden></p>
       <div class="m-act">
-        <button type="submit" class="btn btn-approve" id="m-submit">Log and sign off</button>
+        <button type="submit" class="btn btn-approve" id="m-submit">Log and approve</button>
       </div>
     </form>
   </dialog>

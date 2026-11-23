@@ -115,7 +115,7 @@ DEFAULT_MAX_EVENTS = 12
 DEFAULT_LOOKAHEAD_HOURS = 6.0
 OUT_STATUSES = frozenset({"out", "doubtful", "injured reserve", "ir", "suspended"})
 QUESTIONABLE = frozenset({"questionable", "day-to-day", "game-time decision", "gtd"})
-PROP_HITL_REASON = "Prop model: Captain HZ sign-off required on every prop"
+PROP_HITL_REASON = "Prop model: Desk Review sign-off required on every prop"
 SIDES = ("Over", "Under")
 
 
@@ -738,7 +738,7 @@ def run_prop_scan(conn: sqlite3.Connection, sports: tuple[str, ...] = ("basketba
     props.sort(key=lambda p: (-p["ev_percent"], p["event"]))
     scan = {
         "timestamp": now_iso, "slate_date": eastern_date(now).isoformat(),
-        "operating_authority": "Captain HZ", "mode": "MOCK" if mock else "LIVE",
+        "operating_authority": "Desk Review", "mode": "MOCK" if mock else "LIVE",
         "bankroll_units": bankroll,
         "config": {"sigma_threshold": cfg.sigma_threshold,
                    "min_shrunk_ev_percent": round(cfg.min_shrunk_ev * 100, 4),

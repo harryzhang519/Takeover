@@ -1,4 +1,4 @@
-"""Captain HZ edits the unit size of a pick on the desk.
+"""Desk Review edits the unit size of a pick on the desk.
 
 Units can change on any official or queued pick, at any point in its life:
 
@@ -15,10 +15,10 @@ Units can change on any official or queued pick, at any point in its life:
 
 Only a declined or rejected pick can't be resized: it never had a stake.
 
-Every change leaves an audit line on the row (``Units 1.00u -> 1.50u by Captain
-HZ ...``). A signed-off pick is re-signed on the new stake: its ``signoff_hash``
-binds the sign-off to the exact terms (orchestrator.signoff_hash), and Captain HZ
-editing the stake is him authorising the new terms. The Discord cards, the
+Every change leaves an audit line on the row (``Units 1.00u -> 1.50u by Desk
+Review ...``). A signed-off pick is re-signed on the new stake: its ``signoff_hash``
+binds the sign-off to the exact terms (orchestrator.signoff_hash), and the reviewer
+editing the stake is authorising the new terms. The Discord cards, the
 tracker and public_export/data.json all read ``kelly_units`` and ``net_units``;
 the web desk rewrites the public export after every LIVE change.
 """

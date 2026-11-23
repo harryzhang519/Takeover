@@ -1,4 +1,4 @@
-"""Manual picks and parlays: Captain HZ's own plays, logged on the desk.
+"""Manual picks and parlays: the desk's own plays, logged on the desk.
 
 A manual pick skips the AI pipeline (no scan, no model price, no +EV filter)
 but lives in ``ledger_picks`` like any other pick, so the tracker, the Discord
@@ -8,22 +8,22 @@ cards and the public export treat it the same way:
     bet_type  'straight' or 'parlay'
     market    'manual'; the pick / legs description is the selection
 
-Logging one is Captain HZ's sign-off: it is stored APPROVED and signed off at
-the moment it's added, on the card he picks.
+Logging one is the desk reviewer's sign-off: it is stored APPROVED and signed off at
+the moment it's added, on the card the reviewer picks.
 
 Backfill: a manual play whose game (a parlay's earliest leg) has already
 started can still be logged, for the record of plays made before the desk
 existed or logged late. It is stored ``backfilled = 1`` and can be graded in
 the same step (``result``). It never goes on a Discord card or the public free
-card, and it reaches the public record only when Captain HZ opts it in
+card, and it reaches the public record only when Desk Review opts it in
 (``publish_backfill = 1``), labelled BACKFILLED there instead of a pre-game
 punch time. AI pipeline picks have no backfill: their sign-off closes at game
 time, and the public export re-checks ``signoff_at < commence_time`` for every
 pick that isn't an opted-in backfill.
 
-A backfill can carry the time Captain HZ actually posted it in Discord before
+A backfill can carry the time Desk Review actually posted it in Discord before
 the game (``punched_at``, strictly before ``commence_time``) and a link to that
-message (``proof_url``, discord.com only). That time is his own statement, not
+message (``proof_url``, discord.com only). That time is the reviewer's own statement, not
 one the desk recorded: ``signoff_at`` keeps the real logging time, and the row
 stays ``backfilled``. Set it when logging the play or later
 (``set_backfill_punch``).
@@ -34,7 +34,7 @@ it is logged (``set_publish_backfill``). Every pick logged before its game, AI
 desk or manual, stays in the ledger for good.
 
 The pipeline's jobs (closing lines, auto-grading, dispatch) skip manual picks
-(database.PIPELINE_SQL), so they have no closing price and Captain HZ grades them on the
+(database.PIPELINE_SQL), so they have no closing price and Desk Review grades them on the
 desk with ``settle_manual_pick``: Win, Loss, Push or Void.
 """
 
@@ -140,7 +140,7 @@ def create_manual_pick(conn: sqlite3.Connection, *, origin: str, sport: Any, bet
                        result: Any = None, publish_backfill: bool = False,
                        punched_at: Any = None, proof_url: Any = None,
                        now: datetime | None = None) -> dict[str, Any]:
-    """Log and sign off one of Captain HZ's own plays; returns the ledger row.
+    """Log and sign off one of the desk's own plays; returns the ledger row.
 
     A start time at or before ``now`` makes it a backfilled play: ``result``
     (win / loss / push / void, optional) grades it on the spot, and

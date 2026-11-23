@@ -537,7 +537,7 @@ def render_cycle(cycle: int, mode: str, runs: list[RunResult], view: ScanView, s
     parts = []
     if clear:
         parts.append("\033[2J\033[H" if st.on else "")
-    banner = st.red("LIVE DATA - Captain HZ sign-off required before any bet") if mode == "LIVE" \
+    banner = st.red("LIVE DATA - Desk Review sign-off required before any bet") if mode == "LIVE" \
         else st.cyan("MOCK - synthetic data, do not bet")
     parts += [st.bold(bar),
               st.bold(f" BREEZE MONITOR | cycle {cycle} | {mode} | {now:%Y-%m-%d %H:%M:%S %Z}")
@@ -567,7 +567,7 @@ def render_cycle(cycle: int, mode: str, runs: list[RunResult], view: ScanView, s
     parts += ["", render_slate_summary(view, props, st),
               "", st.bold(" INGESTION"), render_stats(view, st), "",
               st.bold(f" GAME PICKS - +EV OPPORTUNITIES ({n_pos})  ")
-              + (st.yellow(f"{n_pend} pending Captain HZ") if n_pend else "")
+              + (st.yellow(f"{n_pend} pending Desk Review") if n_pend else "")
               + (("  " + st.magenta(f"{n_inj} injury-flagged")) if n_inj else ""),
               render_table(view.opportunities, st)]
     if view.source in ("json", "json-unvalidated", "stdout"):

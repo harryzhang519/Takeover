@@ -1,6 +1,6 @@
 """Exact quant pricing engine. Pure stdlib, deterministic, stateless.
 
-Desk mandate encoded here (reports to Captain HZ):
+Desk mandate encoded here (reports to Desk Review):
     * Odds floor: -130 American (1.7692 decimal) or longer.
     * Fair value: POWER de-vig of sharp books is primary (Clarke, Kovalchik &
       Ingram 2017); odds-ratio, Shin, additive and multiplicative are kept as
@@ -31,7 +31,7 @@ _BISECT_ITERATIONS: int = 200
 HITL_APPROVED = "APPROVED"
 HITL_PENDING = "PENDING_CAPTAIN_HZ"
 HITL_REJECTED = "REJECTED"
-HITL_DECLINED = "DECLINED"          # Captain HZ passed on the pick (web desk / --decline)
+HITL_DECLINED = "DECLINED"          # Desk Review passed on the pick (web desk / --decline)
 
 
 # --------------------------------------------------------------------------

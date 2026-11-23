@@ -1,8 +1,8 @@
-/* Breeze Bets public site: the settings to swap before launch.
+/* Evra public site: the settings to swap before launch.
  *
  * Everything else on the page comes from data.json (the public export).
  */
-window.BREEZE_SITE = Object.freeze({
+window.EVRA_SITE = Object.freeze({
   // Discord invite used by every "Join the Discord" button. Must start with https://.
   DISCORD_URL: "https://discord.gg/REPLACE-ME",
 
@@ -14,10 +14,10 @@ window.BREEZE_SITE = Object.freeze({
   VIDEO_POSTER: "",
 
   // Public address of the site, used for the canonical link. No trailing slash.
-  SITE_URL: "https://breezebets.example",
+  SITE_URL: "https://evra.ai",
 
   // Affiliate disclosure printed in the footer.
-  AFFILIATE_TEXT: "Affiliate disclosure: Breeze Bets may earn a commission from some sportsbook links. "
+  AFFILIATE_TEXT: "Affiliate disclosure: Evra may earn a commission from some sportsbook links. "
     + "This never changes which picks are posted. [Placeholder: replace before launch.]",
 
   // Where the public export is served from. Copy public_export/data.json next to index.html.

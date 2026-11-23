@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="9.5 0 100 100" fill="none">
+  <style>.ink{fill:#09090B}@media (prefers-color-scheme:dark){.ink{fill:#FFFFFF}}</style>
+  <polygon points="40,10 104,10 104,26 48,26" class="ink"/>
+  <polygon points="64,42 104,42 104,58 54,58" class="ink"/>
+  <polygon points="48,74 104,74 104,90 40,90" class="ink"/>
+  <polygon points="40,10 48,26 23,66 15,50" fill="#2E44FF"/>
+  <polygon points="45,42 64,42 54,58 38,58 48,74 40,90 28,69" fill="#2E44FF"/>
+</svg>

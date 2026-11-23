@@ -1,4 +1,4 @@
-"""Breeze quant backend - unified CLI. All workflows report to Captain HZ.
+"""Breeze quant backend - unified CLI. All workflows report to Desk Review.
 
     python run_pipeline.py --setup-env [--odds-key K --kalshi-key-id ID --kalshi-key-path P]
     python run_pipeline.py --update-stats                     # ESPN + prop stats
@@ -6,11 +6,11 @@
     python run_pipeline.py --live --sport all                 # same as --scan
     python run_pipeline.py --mock                             # offline games + props
     python run_pipeline.py --settle [--mock]                  # closing prices, grading
-    python run_pipeline.py --approve PICK_ID [--tier premium] # Captain HZ sign-off (free card
+    python run_pipeline.py --approve PICK_ID [--tier premium] # Desk Review sign-off (free card
                                                               # unless --tier premium)
     python run_pipeline.py --set-tier PICK_ID --tier premium  # move a signed-off open pick
     python run_pipeline.py --export-public                    # rewrite public_export/data.json
-    python run_pipeline.py --decline PICK_ID                  # Captain HZ passes
+    python run_pipeline.py --decline PICK_ID                  # Desk Review passes
     python run_pipeline.py --undo PICK_ID                     # back to PENDING_CAPTAIN_HZ
     python run_pipeline.py --backtest [--include-mock]        # seeds 250 trades if empty
     python run_pipeline.py --mock --no-props                  # game lines only
@@ -43,7 +43,7 @@ from src.core.backtester import run_backtest, seed_if_empty  # noqa: E402
 from src.core.config import bankroll_units, load_env, setup_env  # noqa: E402
 from src.core.engine import HITL_APPROVED, HITL_PENDING  # noqa: E402
 from src.core.ledger import Ledger, undo_pick_decision  # noqa: E402
-from src.core.orchestrator import sign_off  # noqa: E402
+from src.core.orchestrator import display_actor, sign_off  # noqa: E402
 from src.core.tiers import TIER_LABELS, normalize_tier, set_tier  # noqa: E402
 from src.web.public_export import PUBLIC_DIR, PublicExportError, write_public_export  # noqa: E402
 from src.core.schema_validator import load_schema, validate  # noqa: E402
@@ -66,7 +66,7 @@ REQUIRED_DIRS = ("OUTBOX/market_scans", "OUTBOX/discord_briefs", "OUTBOX/social_
 BANNERS = {
     "MOCK": "> **MOCK SCAN - SYNTHETIC DATA.** Simulated Odds-API/Kalshi payloads. "
             "Do not distribute or bet.",
-    "LIVE": "> **LIVE DATA.** Requires Captain HZ review before distribution. "
+    "LIVE": "> **LIVE DATA.** Requires Desk Review review before distribution. "
             "PENDING_CAPTAIN_HZ positions are not to be placed.",
 }
 
@@ -249,7 +249,7 @@ def do_approve(conn, pick_id: str, tier: str | None = None) -> int:
         print(f"ERROR: {pick_id} is {p['hitl_status']}; cannot sign off", file=sys.stderr)
         return 1
     if p["signoff_at"]:
-        print(f"[approve] {pick_id} already signed off by {p['signoff_by']} at {p['signoff_at']}")
+        print(f"[approve] {pick_id} already signed off by {display_actor(p['signoff_by'])} at {p['signoff_at']}")
         return do_set_tier(conn, pick_id, tier) if tier else 0
     try:
         p = sign_off(conn, pick_id, tier=tier)
@@ -257,7 +257,7 @@ def do_approve(conn, pick_id: str, tier: str | None = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     print(f"[approve] {pick_id} {p['selection']} -> APPROVED + signed off by "
-          f"{p['signoff_by']} ({p['kelly_units']:.2f}u, {TIER_LABELS[p['tier']].lower()} card)")
+          f"{display_actor(p['signoff_by'])} ({p['kelly_units']:.2f}u, {TIER_LABELS[p['tier']].lower()} card)")
     try:
         p = attach_writeup(conn, pick_id)
         print(f"[writeup] ({p['writeup_source']}) {p['discord_writeup']}")
@@ -286,7 +286,7 @@ def do_decline(conn, pick_id: str) -> int:
         return 1
     try:
         p = Ledger(conn, p["origin"]).decline_position(
-            pick_id, f"Declined by Captain HZ {db.iso(db.utcnow())}")
+            pick_id, f"Declined by Desk Review {db.iso(db.utcnow())}")
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
@@ -296,7 +296,7 @@ def do_decline(conn, pick_id: str) -> int:
 
 def do_undo(conn, pick_id: str) -> int:
     try:
-        p = undo_pick_decision(conn, pick_id, f"Undone by Captain HZ {db.iso(db.utcnow())}")
+        p = undo_pick_decision(conn, pick_id, f"Undone by Desk Review {db.iso(db.utcnow())}")
     except KeyError:
         print(f"ERROR: unknown pick {pick_id}", file=sys.stderr)
         return 1
@@ -363,13 +363,13 @@ def main(argv: list[str] | None = None) -> int:
                     help="Run the player-prop scan on its own (live, or synthetic with "
                          "--mock); props already run by default with --scan/--live/--mock")
     ap.add_argument("--settle", action="store_true", help="Closing prices, grading")
-    ap.add_argument("--approve", metavar="PICK_ID", help="Captain HZ approves a pending pick")
+    ap.add_argument("--approve", metavar="PICK_ID", help="Desk Review approves a pending pick")
     ap.add_argument("--tier", choices=["free", "premium"], type=str.lower,
                     help="with --approve or --set-tier: the Discord card (default free)")
     ap.add_argument("--set-tier", metavar="PICK_ID",
                     help="Move a signed-off open pick to --tier's card (locks at game time)")
     ap.add_argument("--decline", metavar="PICK_ID",
-                    help="Captain HZ passes on an open pick (hitl_status DECLINED)")
+                    help="Desk Review passes on an open pick (hitl_status DECLINED)")
     ap.add_argument("--undo", metavar="PICK_ID",
                     help="Revert an open APPROVED or DECLINED pick to PENDING_CAPTAIN_HZ")
     ap.add_argument("--backtest", action="store_true", help="Run the backtester")

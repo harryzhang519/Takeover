@@ -96,7 +96,7 @@ LINE_MOVE_WINDOW = timedelta(hours=2)
 DIVERGENCE_REASON = "Pinnacle/Kalshi divergence > 4%"
 
 # Exchange liquidity / lead-lag canary
-ONE_SIDED_HITL_LIQ_USD = 500.0       # one-sided synthetic line below this -> Captain HZ
+ONE_SIDED_HITL_LIQ_USD = 500.0       # one-sided synthetic line below this -> Desk Review
 CANARY_MIN_LIQ_USD = 300.0           # one-sided exchange depth that counts as a signal
 CANARY_MIN_MOVE = 0.01               # sharp/exchange implied-prob move toward our side
 CANARY_RETAIL_STATIC = 0.005         # retail implied-prob change still counted as static
@@ -1006,7 +1006,7 @@ def run_scan(conn: sqlite3.Connection, sports: tuple[str, ...] = ("basketball_nb
     scan = {
         "timestamp": now_iso,
         "slate_date": now.date().isoformat(),
-        "operating_authority": "Captain HZ",
+        "operating_authority": "Desk Review",
         "mode": "MOCK" if mock else "LIVE",
         "bankroll_units": bankroll,
         "opportunities": opps,

@@ -87,7 +87,7 @@ def test_decline_pending_pick_leaves_queue_and_exposure(conn) -> None:
     assert db.open_event_exposure(conn, "ev-nba-1") == 1.0
     p = desk.decline(conn, "PK-aaaaaa000001", now=NOW)
     assert p["hitl_status"] == HITL_DECLINED
-    assert "Declined by Captain HZ" in p["hitl_reason"]
+    assert "Declined by Desk Review" in p["hitl_reason"]
     assert db.open_event_exposure(conn, "ev-nba-1") == 0.0
     assert led.state().open_positions == 0
     assert led.journal("PK-aaaaaa000001")[-1]["kind"] == "RESERVATION_RELEASED"
@@ -372,7 +372,7 @@ def _call(url: str, method: str = "GET", body: dict | None = None,
 def test_http_serves_frontend_and_blocks_traversal(server) -> None:
     _, base, _ = server
     status, html = _call(base + "/")
-    assert status == 200 and "Breeze Bets" in html and "/static/app.js" in html
+    assert status == 200 and "Evra" in html and "/static/app.js" in html
     assert _call(base + "/static/styles.css")[0] == 200
     assert _call(base + "/static/../web_server.py")[0] == 404
     assert _call(base + "/static/%2e%2e/web_server.py")[0] == 404
@@ -467,7 +467,7 @@ def test_undo_approved_restores_pending_frees_stake_and_leaves_drop(conn) -> Non
     p = db.get_pick(conn, "PK-777777000001")
     assert v["hitl_status"] == p["hitl_status"] == HITL_PENDING and not v["signed"]
     assert (p["signoff_by"], p["signoff_at"], p["signoff_hash"]) == (None, None, None)
-    assert "Undone by Captain HZ" in p["hitl_reason"]
+    assert "Undone by Desk Review" in p["hitl_reason"]
     assert led.open_exposure() == 0.0                                  # committed stake freed
     assert led.cash() == pytest.approx(cash0)
     assert db.open_event_exposure(conn, "ev-nba-1") == event0         # no phantom exposure

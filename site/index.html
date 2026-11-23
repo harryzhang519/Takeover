@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Breeze Bets: free plays, punched in before the game</title>
-  <meta name="description" content="Free plays, each signed off by Captain HZ before the game. Built and run by an AI agent team. Every result, free and premium, stays on the public record.">
+  <title>Evra: a verified quantitative betting desk</title>
+  <meta name="description" content="Evra is a quantitative betting desk: free plays timestamped before the game, every model pick approved by human desk review before dispatch, and every result, free and premium, on a verified public ledger.">
   <meta name="theme-color" content="#F6F7F9">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Breeze Bets">
-  <meta property="og:description" content="Every pick punched in before the game. Every result stays on the rack.">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Evra">
+  <meta property="og:site_name" content="evra.ai">
+  <meta property="og:description" content="Every pick timestamped before the game. Every result on the Verified Ledger.">
+  <link rel="icon" href="brand/evra-favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/sofia-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script src="config.js"></script>
@@ -19,8 +20,8 @@
   <a class="skip" href="#plays">Skip to free plays</a>
 
   <header class="plate">
-    <a class="plate-name" href="#top">Breeze Bets</a>
-    <a class="plate-join js-discord" href="#">Join Discord</a>
+    <a class="plate-name" href="#top" aria-label="Evra home"><img class="plate-logo" src="brand/evra-lockup.svg" alt="Evra" width="256" height="100"></a>
+    <a class="plate-join js-discord" href="#">Live in Discord</a>
   </header>
 
   <main id="top">
@@ -33,7 +34,7 @@
               <svg viewBox="0 0 200 200" role="presentation">
                 <circle class="dial-face" cx="100" cy="100" r="92"/>
                 <g id="dial-ticks"></g>
-                <text class="dial-brand" x="100" y="70" text-anchor="middle">BREEZE BETS</text>
+                <text class="dial-brand" x="100" y="70" text-anchor="middle">EVRA</text>
                 <text class="dial-sub" x="100" y="146" text-anchor="middle" id="dial-date">OFFICE TIME</text>
                 <line class="hand hand-h" id="hand-h" x1="100" y1="100" x2="100" y2="56"/>
                 <line class="hand hand-m" id="hand-m" x1="100" y1="100" x2="100" y2="34"/>
@@ -42,10 +43,10 @@
             </div>
             <button type="button" class="footage-toggle" id="footage-toggle" hidden>Pause</button>
           </div>
-          <h1 id="hook">Every pick punched in before the game.</h1>
-          <p class="lede">Free plays before every game. The whole record stays public, losses included.</p>
-          <p class="tagline">Built and run by an AI agent team. Every pick signed off by Captain HZ.</p>
-          <a class="btn-join js-discord" href="#">Join the Discord for free plays</a>
+          <h1 id="hook">Every pick timestamped before the game.</h1>
+          <p class="lede">A quantitative desk that prices every market, sizes every stake and publishes every result. Free plays go out before the game; the full ledger stays public, losses included.</p>
+          <p class="tagline">Built and run by an AI agent team. Every pick approved by human desk review before dispatch.</p>
+          <a class="btn-join js-discord" href="#">Get free plays, live in Discord</a>
         </div>
       </section>
 
@@ -55,15 +56,15 @@
           <p class="sec-note" id="plays-note">Game times are in your time zone.</p>
         </div>
         <ol class="cards" id="cards" aria-busy="true">
-          <li class="card card-loading"><span>Reading the rack</span></li>
+          <li class="card card-loading"><span>Loading the ledger</span></li>
         </ol>
       </section>
     </div>
 
     <section class="rack" id="record" aria-labelledby="record-h">
       <div class="sec-head">
-        <h2 id="record-h">Every result stays on the rack</h2>
-        <p class="sec-note">Every settled pick, free and premium, by game date, newest first. Nothing is pulled.</p>
+        <h2 id="record-h">Verified Ledger</h2>
+        <p class="sec-note">Every settled pick, free and premium, by game date, newest first. Nothing is removed.</p>
       </div>
       <div class="totals" id="totals" aria-busy="true"></div>
       <div class="tiers" id="tiers"></div>
@@ -86,7 +87,7 @@
               <th scope="col" class="num">Odds</th>
               <th scope="col" class="num">Units</th>
               <th scope="col" class="num">Net</th>
-              <th scope="col">Punched in</th>
+              <th scope="col">Pre-game timestamp</th>
               <th scope="col">Game</th>
             </tr>
           </thead>
@@ -97,24 +98,28 @@
     </section>
 
     <section class="how" aria-labelledby="how-h">
-      <h2 id="how-h">How a pick gets on the rack</h2>
+      <h2 id="how-h">How a pick reaches the ledger</h2>
       <div class="timecard-wrap">
       <ol class="timecard">
         <li>
-          <span class="tc-key">Scan</span>
+          <span class="tc-key">Odds Scan</span>
           <p>An AI agent team built the desk and runs it. Every morning it scans sportsbooks and prediction markets for prices better than the sharp market's fair price.</p>
         </li>
         <li>
-          <span class="tc-key">Size</span>
-          <p>The desk sizes each play in units, with caps on every game. Captain HZ also posts some plays of his own, parlays included, and they go on the same record under the same before-the-game rule.</p>
+          <span class="tc-key">Edge &amp; Sizing</span>
+          <p>The model measures the edge on each price and sizes the play in units, with caps on every game. The desk also logs a few plays of its own, parlays included, and they go on the same ledger under the same before-the-game rule.</p>
         </li>
         <li>
-          <span class="tc-key">In</span>
-          <p>Captain HZ reads every candidate and signs off the ones worth playing. The desk refuses a sign-off once the game has started, so every time on the rack is before the game. A play he adds to the record after the game shows the time of his original Discord post, linked to that post where he has it, or says Backfilled when there's no pre-game time.</p>
+          <span class="tc-key">Desk Review</span>
+          <p>No model-generated pick is dispatched without human approval. A reviewer reads every candidate and approves only the ones worth playing, so a black-box error or a model hallucination never reaches the card. Approval closes when the game starts, so every timestamp on the ledger is pre-game.</p>
         </li>
         <li>
-          <span class="tc-key">Out</span>
-          <p>When the game is final, the result is punched out. Free or premium, win or lose, the card stays on the rack.</p>
+          <span class="tc-key">Dispatched</span>
+          <p>Approved plays are dispatched to Discord before the game. A play added to the ledger after the game shows the pre-game time of its original Discord post, linked to that post where available, or is labeled Backfilled when no pre-game time exists.</p>
+        </li>
+        <li>
+          <span class="tc-key">Verified Ledger</span>
+          <p>When the game is final, the result is graded. Free or premium, win or loss, it stays on the ledger.</p>
         </li>
       </ol>
       </div>
@@ -123,11 +128,11 @@
     <section class="premium" aria-labelledby="premium-h">
       <div class="premium-card">
         <h2 id="premium-h">Premium</h2>
-        <p>The premium card is the full set of plays Captain HZ posts to members before each game. It runs on the same desk and the same rules as the free plays, and every settled premium pick is on the public rack above, wins and losses.</p>
+        <p>The premium card is the full set of approved plays dispatched to members before each game. It runs on the same desk and the same review rules as the free plays, and every settled premium pick is on the Verified Ledger above, wins and losses.</p>
         <dl class="premium-facts">
           <div><dt>Price</dt><dd>Coming soon</dd></div>
           <div><dt>Delivery</dt><dd>Coming soon</dd></div>
-          <div><dt>Record</dt><dd id="premium-record">On the rack</dd></div>
+          <div><dt>Record</dt><dd id="premium-record">On the ledger</dd></div>
         </dl>
         <a class="btn-join btn-join-ink js-discord" href="#">Ask about premium in the Discord</a>
       </div>
@@ -147,7 +152,8 @@
     </div>
     <p>Not financial advice. Bet only what you can afford to lose.</p>
     <p id="affiliate"></p>
-    <p class="foot-tag">Built and run by an AI agent team. Every pick signed off by Captain HZ.</p>
+    <p class="foot-tag">Built and run by an AI agent team. Every pick approved by human desk review before dispatch.</p>
+    <p class="foot-brand">Evra · evra.ai</p>
     <p class="updated" id="updated"></p>
   </footer>
 

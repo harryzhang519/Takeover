@@ -1,4 +1,4 @@
-# Breeze Bets public site
+# Evra public site
 
 `site/` is the public website: a single static page with no build step. It reads `data.json` (the public export, see [public-export.md](public-export.md)) in the visitor's browser and never writes anything. It deploys as a folder to Cloudflare Pages or GitHub Pages.
 
@@ -6,13 +6,13 @@ The page shows, in order:
 - **The hero:** your office footage (or a live clock), the hook and Join the Discord.
 - **Open free plays:** today's and upcoming free plays as time cards.
 - **The record:** totals that lead with picks, units and record; the free vs premium split; and every settled pick.
-- **How a pick gets on the rack.** AI desk picks and Captain HZ's own plays, parlays included, go on the same record. A play he logged after its game started shows the pre-game time of his original Discord post (a link to that post when he gave one), or **BACKFILLED** when there's no pre-game time. The record is sorted by game start, newest first.
+- **How a pick reaches the ledger.** Odds Scan, Edge & Sizing, Desk Review, Dispatched, Verified Ledger. Every model-generated pick needs human approval before dispatch, so black-box errors and model hallucinations never reach a card. AI desk picks and the desk's own plays, parlays included, go on the same record. A play logged after its game started shows the pre-game timestamp of its original Discord post (a link to that post when one was given), or **BACKFILLED** when there's no pre-game time. The record is sorted by game start, newest first.
 - **Premium.**
 - **The footer:** age line, helplines, not financial advice and the affiliate disclosure.
 
 ## The look
 
-The site uses the Breeze Bets Brand System: light-first, white cards with a hairline border on a light ground, one Signal Ultramarine for every button and link, Emerald and Crimson only for wins and losses, and Graphite for Premium. Every colour is a token at the top of `site/styles.css`, documented in `DESIGN.md`. `tests/test_public_site.py` pins the token values and checks that every token and class the stylesheet uses is defined and used.
+The site uses the Evra Brand System, shared with the private desk (`static/`): light-first, white cards with a hairline border on a light ground, one Signal Ultramarine for every button and link, Emerald and Crimson only for wins and losses, and Graphite for Premium. Every colour is a token at the top of `site/styles.css`, documented in `DESIGN.md`. `tests/test_public_site.py` pins the token values and checks that every token and class the stylesheet uses is defined and used.
 
 ## Before launch: `site/config.js`
 

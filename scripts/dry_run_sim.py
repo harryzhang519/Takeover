@@ -48,9 +48,9 @@ def run_dry_run():
     print(4, f"4. Risk Management & Sizing:")
     print(f"   - Recommended Shrunken Stake: {round(capped_stake, 2)}u (Capped at 2.0u max)")
 
-    # 5. Simulate Captain HZ HITL Gate
-    print(5, f"5. Captain HZ HITL Gate Intercept:")
-    print(f"   [HITL PAUSE] Qualified +EV pick verified. Awaiting Captain HZ sign-off...")
+    # 5. Simulate Desk Review HITL Gate
+    print(5, f"5. Desk Review HITL Gate Intercept:")
+    print(f"   [HITL PAUSE] Qualified +EV pick verified. Awaiting Desk Review sign-off...")
     print(f"   -> [SIMULATED APPROVAL GRANTED]")
     print("=== DRY RUN COMPLETED SUCCESSFULLY ===")
 

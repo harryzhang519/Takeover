@@ -2,9 +2,9 @@
   "schema_version": 5,
   "generated_at": "2026-11-19T19:08:15Z",
   "brand": {
-    "name": "Breeze Bets",
-    "operator": "Captain HZ",
-    "tagline": "Built and run by an AI agent team. Every pick signed off by Captain HZ."
+    "name": "Evra",
+    "operator": "Desk Review",
+    "tagline": "Built and run by an AI agent team. Every pick approved by human desk review before dispatch."
   },
   "free_card": {
     "date": "2026-11-19",

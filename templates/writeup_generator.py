@@ -738,7 +738,7 @@ def attach_writeup(conn: sqlite3.Connection, pick_id: str, llm: Llm | None = Non
     if p is None:
         raise KeyError(f"unknown pick {pick_id}")
     if p["hitl_status"] != HITL_APPROVED or not p["signoff_at"]:
-        raise ValueError(f"{pick_id} is {p['hitl_status']} without a Captain HZ sign-off; "
+        raise ValueError(f"{pick_id} is {p['hitl_status']} without a Desk Review sign-off; "
                          f"write-ups are for approved picks only")
     text, source = generate_writeup(conn, p, llm, scan_paths)
     db.update_pick(conn, pick_id, discord_writeup=text, writeup_source=source)
@@ -746,7 +746,7 @@ def attach_writeup(conn: sqlite3.Connection, pick_id: str, llm: Llm | None = Non
 
 
 def save_custom_writeup(conn: sqlite3.Connection, pick_id: str, text: str) -> dict[str, Any]:
-    """Store Captain HZ's own edit (kept as written, apart from trimming)."""
+    """Store the desk's own edit (kept as written, apart from trimming)."""
     p = db.get_pick(conn, pick_id)
     if p is None:
         raise KeyError(f"unknown pick {pick_id}")

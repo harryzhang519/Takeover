@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://breeze.local/schemas/prop_scan_schema.json",
   "title": "Player Prop Scan Output",
-  "description": "Model-vs-market player prop scan. Straight singles, offered odds -130 or longer, shrunk EV >= 1.5%, stake capped at 1.0u per prop and 2.0u per event (shared with game picks). Every prop pick requires Captain HZ sign-off.",
+  "description": "Model-vs-market player prop scan. Straight singles, offered odds -130 or longer, shrunk EV >= 1.5%, stake capped at 1.0u per prop and 2.0u per event (shared with game picks). Every prop pick requires Desk Review sign-off.",
   "type": "object",
   "required": [
     "timestamp",
@@ -27,7 +27,7 @@
     "operating_authority": {
       "type": "string",
       "enum": [
-        "Captain HZ"
+        "Desk Review"
       ]
     },
     "mode": {

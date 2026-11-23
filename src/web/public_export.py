@@ -1,7 +1,7 @@
-"""The public export: ``public_export/data.json``, the only Breeze Bets data meant for the public.
+"""The public export: ``public_export/data.json``, the only Evra data meant for the public.
 
 What gets in (LIVE ledger only, never MOCK or seeded data), pipeline picks and
-Captain HZ's own manual plays and parlays alike (``source``, ``bet_type``):
+the desk's own manual plays and parlays alike (``source``, ``bet_type``):
 
     free_card  today's signed-off FREE plays, the same picks as the free Discord card
     record     settled stats (picks, units, W-L-V, ROI, win rate) overall, free and premium
@@ -11,17 +11,17 @@ What never gets in: pending picks, declined or rejected picks, open (unsettled)
 premium plays, and model internals (fair / model probabilities, EV, Kelly,
 reasons, hashes, dispatch data, write-up sources).
 
-Hard filter: a pick is public only when Captain HZ signed it off *before* its
+Hard filter: a pick is public only when Desk Review signed it off *before* its
 game started (``signoff_at < commence_time``). The desk refuses sign-offs after
 game time; this filter also keeps out any older row that predates that rule.
 
 The one exception is a backfilled manual play (logged after its start) that
-Captain HZ opted in (``publish_backfill``). It goes into the settled record
+Desk Review opted in (``publish_backfill``). It goes into the settled record
 only, never today's free card, with ``"backfilled": true`` so the site labels
 it BACKFILLED instead of showing a punch time. Backfills left unchecked stay
-on the desk. A backfill's ``posted_at`` is the pre-game time Captain HZ entered
-for his original Discord post (always before ``starts_at``), with ``proof_url``
-linking that message when he gave one, or null when he entered no time: its
+on the desk. A backfill's ``posted_at`` is the pre-game time Desk Review entered
+for the original Discord post (always before ``starts_at``), with ``proof_url``
+linking that message when one was given, or null when no time was entered: its
 real logging time is after the game and is never published as a punch time.
 
 Every pick is rebuilt field by field from a whitelist, and the whole document is
@@ -44,7 +44,7 @@ from typing import Any
 
 from src.core import database as db
 from src.core.engine import HITL_APPROVED
-from src.core.orchestrator import OPERATOR
+from src.core.orchestrator import OPERATOR, is_desk_signoff
 from src.core.prop_model import is_prop_market
 from src.core.schema_validator import load_schema, validate
 from src.core.tiers import TIER_FREE, TIER_PREMIUM, effective_tier
@@ -58,7 +58,7 @@ SCHEMA_VERSION = 5              # 2: source, bet_type, null event. 3: backfilled
 PUBLIC_DIR = db.ROOT / "public_export"
 EXPORT_NAME = "data.json"
 SCHEMA_PATH = db.ROOT / "schemas" / "public_export_schema.json"
-BRAND = "Breeze Bets"
+BRAND = "Evra"
 STATS_KEYS = ("picks", "wins", "losses", "voids", "record", "risked_units", "net_units",
               "roi_percent", "win_rate")
 PUBLIC_RESULT = {"WIN": "WIN", "LOSS": "LOSS", "PUSH": "PUSH", "CANCELLED": "VOID"}
@@ -73,10 +73,10 @@ class PublicExportError(RuntimeError):
 # Eligibility
 # ==========================================================================
 def is_public(p: dict[str, Any]) -> bool:
-    """LIVE, signed off by Captain HZ, and signed off strictly before its game started."""
+    """LIVE, signed off by Desk Review, and signed off strictly before its game started."""
     if p.get("origin") != db.ORIGIN_LIVE or p.get("hitl_status") != HITL_APPROVED:
         return False
-    if p.get("signoff_by") != OPERATOR or not p.get("signoff_at") or not p.get("commence_time"):
+    if not is_desk_signoff(p.get("signoff_by")) or not p.get("signoff_at") or not p.get("commence_time"):
         return False
     if p.get("backfilled"):
         return is_published_backfill(p)
@@ -84,7 +84,7 @@ def is_public(p: dict[str, Any]) -> bool:
 
 
 def is_published_backfill(p: dict[str, Any]) -> bool:
-    """A backfilled manual play Captain HZ opted into the public record."""
+    """A backfilled manual play Desk Review opted into the public record."""
     return (p.get("source") == db.SOURCE_MANUAL and bool(p.get("backfilled"))
             and bool(p.get("publish_backfill")))
 

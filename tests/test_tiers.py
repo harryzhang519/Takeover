@@ -164,9 +164,9 @@ def test_cards_split_free_and_premium(conn, tmp_path) -> None:
     paths = desk.write_discord_drop(conn, MOCK, tmp_path / "drops", NOW)
     free = paths[TIER_FREE].read_text(encoding="utf-8")
     premium = paths[TIER_PREMIUM].read_text(encoding="utf-8")
-    assert free.startswith("# Breeze Bets - Free Plays") and "**Celtics -3.5**" in free
+    assert free.startswith("# Evra - Free Plays") and "**Celtics -3.5**" in free
     assert "**Bucks" not in free
-    assert premium.startswith("# Breeze Bets - Premium Card") and "**Bucks +3.5**" in premium
+    assert premium.startswith("# Evra - Premium Card") and "**Bucks +3.5**" in premium
     assert "**Celtics" not in premium
     for md in (free, premium):
         assert md.count("@everyone") == 1 and HONEST_TAGLINE in md and "MOCK DESK" in md

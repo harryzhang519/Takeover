@@ -242,8 +242,8 @@ PICK_COLUMNS: tuple[str, ...] = (
     "backfilled", "publish_backfill", "punched_at", "proof_url",
 )
 
-SOURCE_PIPELINE = "pipeline"       # found by the AI pipeline (scan -> Captain HZ sign-off)
-SOURCE_MANUAL = "manual"           # logged by Captain HZ on the desk (src/core/manual_picks.py)
+SOURCE_PIPELINE = "pipeline"       # found by the AI pipeline (scan -> Desk Review sign-off)
+SOURCE_MANUAL = "manual"           # logged by Desk Review on the desk (src/core/manual_picks.py)
 BET_STRAIGHT = "straight"
 BET_PARLAY = "parlay"
 # Pipeline-only jobs (closing lines, auto-grading, dispatch) skip manual picks with this.
@@ -254,7 +254,7 @@ MIGRATIONS: tuple[tuple[str, str, str], ...] = (
     ("ledger_picks", "model_prob", "REAL"),
     ("ledger_picks", "analysis", "TEXT"),
     ("ledger_picks", "payout_units", "REAL"),          # gross return credited at settlement
-    ("ledger_picks", "signoff_by", "TEXT"),            # explicit Captain HZ sign-off
+    ("ledger_picks", "signoff_by", "TEXT"),            # explicit Desk Review sign-off
     ("ledger_picks", "signoff_at", "TIMESTAMP"),
     ("ledger_picks", "signoff_hash", "TEXT"),          # binds sign-off to the exact terms
     ("ledger_picks", "dispatched_at", "TIMESTAMP"),
@@ -268,7 +268,7 @@ MIGRATIONS: tuple[tuple[str, str, str], ...] = (
     ("ledger_picks", "bet_type", "TEXT NOT NULL DEFAULT 'straight'"),  # straight | parlay
     ("ledger_picks", "backfilled", "INTEGER NOT NULL DEFAULT 0"),      # manual, logged after start
     ("ledger_picks", "publish_backfill", "INTEGER NOT NULL DEFAULT 0"),  # opted into the public site
-    ("ledger_picks", "punched_at", "TIMESTAMP"),      # backfill: Captain HZ's pre-game post time
+    ("ledger_picks", "punched_at", "TIMESTAMP"),      # backfill: the desk's pre-game Discord post time
     ("ledger_picks", "proof_url", "TEXT"),            # backfill: link to that Discord message
 )
 

@@ -488,10 +488,10 @@ def test_free_card_renders_posts_in_start_order(nba_world, tmp_path) -> None:
 
 def test_render_tier_cards_empty_and_mock_banner() -> None:
     free = render_tier_card([], "Sunday, November 15", "FREE", mock=True)
-    assert free.startswith("# Breeze Bets - Free Plays - Sunday, November 15")
+    assert free.startswith("# Evra - Free Plays - Sunday, November 15")
     assert "MOCK DESK" in free and "No free play signed off yet" in free
     premium = render_tier_card([], "Sunday, November 15", "PREMIUM")
-    assert premium.startswith("# Breeze Bets - Premium Card") and "MOCK" not in premium
+    assert premium.startswith("# Evra - Premium Card") and "MOCK" not in premium
     for md in (free, premium):
         assert md.rstrip().endswith(f"_{HONEST_TAGLINE}_")
     with pytest.raises(ValueError):
