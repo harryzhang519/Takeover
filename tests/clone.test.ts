@@ -29,6 +29,9 @@ case "$1 $2" in
 esac
 `;
 
+// The stand-in gh is a #!/bin/sh script, which Windows can't run, so these use the real gh there.
+const posixOnly = { skip: process.platform === 'win32' && 'needs a #!/bin/sh stand-in for gh' };
+
 const fast = { clone: { tickMs: 50, stallMs: 1500 } };
 
 function office(t: { after(fn: () => void): void }) {
@@ -103,7 +106,7 @@ test('a failed clone says what to do about it', () => {
   assert.equal(whyCloneFailed('Receiving objects:  1% (1/100)\rerror: RPC failed\nfatal: early EOF\n'), 'error: RPC failed fatal: early EOF');
 });
 
-test('a clone shows how far along it is, then becomes a floor', async (t) => {
+test('a clone shows how far along it is, then becomes a floor', posixOnly, async (t) => {
   const { dataDir, projects, saved } = office(t);
   process.env.FAKE_GH_DELAY = '0.6';
   const building = new Building(dataDir, projects, fast);
@@ -120,7 +123,7 @@ test('a clone shows how far along it is, then becomes a floor', async (t) => {
   assert.deepEqual(readdirSync(path.join(dataDir, 'clones')), [], 'and so is its log');
 });
 
-test("a clone that goes quiet is stopped as stalled, and one that can't sign in says why", async (t) => {
+test("a clone that goes quiet is stopped as stalled, and one that can't sign in says why", posixOnly, async (t) => {
   const { dataDir, projects, running } = office(t);
   process.env.FAKE_GH_HANG = '1';
   const building = new Building(dataDir, projects, fast);
@@ -137,7 +140,7 @@ test("a clone that goes quiet is stopped as stalled, and one that can't sign in 
   assert.deepEqual(building.list(), []);
 });
 
-test('a clone can be stopped by an admin or whoever added it', async (t) => {
+test('a clone can be stopped by an admin or whoever added it', posixOnly, async (t) => {
   const { dataDir, projects, running } = office(t);
   process.env.FAKE_GH_HANG = '1';
   const building = new Building(dataDir, projects, { clone: { tickMs: 50 } });
@@ -153,7 +156,7 @@ test('a clone can be stopped by an admin or whoever added it', async (t) => {
   assert.equal(building.cancel(id, 'again', () => true), 'No such floor');
 });
 
-test('a restart mid-clone picks the clone back up, and it becomes its floor', async (t) => {
+test('a restart mid-clone picks the clone back up, and it becomes its floor', posixOnly, async (t) => {
   const { dataDir, projects, saved, running } = office(t);
   process.env.FAKE_GH_DELAY = '1';
   const first = new Building(dataDir, projects, fast);
@@ -173,7 +176,7 @@ test('a restart mid-clone picks the clone back up, and it becomes its floor', as
   assert.deepEqual(new Building(dataDir, projects).list().map((d) => d.repo), ['acme/game']);
 });
 
-test('a clone that finished while no office was watching becomes its floor at the next start', async (t) => {
+test('a clone that finished while no office was watching becomes its floor at the next start', posixOnly, async (t) => {
   const { dataDir, projects, running } = office(t);
   process.env.FAKE_GH_DELAY = '0.3';
   const first = new Building(dataDir, projects, fast);
@@ -187,7 +190,7 @@ test('a clone that finished while no office was watching becomes its floor at th
   assert.equal((done[0] as FloorDef).repo, 'acme/game');
 });
 
-test("a clone that was cut off isn't taken for a checkout", async (t) => {
+test("a clone that was cut off isn't taken for a checkout", posixOnly, async (t) => {
   const { dataDir, projects } = office(t);
   const dest = path.join(projects, 'acme', 'game');
   execFileSync('git', ['init', '-q', dest]);

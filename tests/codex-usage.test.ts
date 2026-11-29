@@ -41,7 +41,8 @@ test('replaces cumulative snapshots, ignores replays, and waits for complete app
   assert.deepEqual(reader.read(file, 'thread-1', home), codexTokenUsage(totals(140, 40)));
 });
 
-test('rejects foreign session metadata, outside paths and symlink escapes', t => {
+// Making a symlink on Windows needs admin or Developer Mode (EPERM otherwise).
+test('rejects foreign session metadata, outside paths and symlink escapes', { skip: process.platform === 'win32' && 'symlinks need admin or Developer Mode on Windows' }, t => {
   const { home, file } = fixture(t);
   const reader = new CodexUsageReader();
   writeFileSync(file, header('foreign-thread') + event() + '\n');
