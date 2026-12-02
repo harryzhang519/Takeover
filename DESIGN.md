@@ -245,7 +245,7 @@ A light ground, white cards and near-black type, with one blue signal. Colour ca
 **Character:** a clear, slightly warm grotesque set tight and heavy for headings and figures and open for prose. Sentence case throughout; only result badges are uppercase.
 
 ### Hierarchy
-- **Display** (800, clamp(38px, 10.4vw, 64px), 1.02, -0.035em): the hero hook only; 52 to 68px from 1080px.
+- **Display** (800, clamp(38px, 10.4vw, 64px), 1.02, -0.035em): the hero hook only; 48 to 64px from 1080px.
 - **Headline** (800, clamp(28px, 7vw, 40px), 1.08, -0.03em): section heads; the premium heading reuses it in white, up to 44px.
 - **Lead Figure** (800, 34px, 28px on phones, -0.03em): the three lead totals.
 - **Punched Time** (800, clamp(28px, 7.6vw, 34px), -0.03em): a free play's dispatched time, the card's anchor.
@@ -266,7 +266,7 @@ The ramp is 12, 13, 14, 15, 16, 17, 18, 20, 22, 28 and 34px plus the fluid Displ
 
 ## Layout
 
-Phone-first, one column with a 16px gutter (32px from 760px). On phones the hero is the framed footage (when there is any), the hook, the lede, a full-width Join button and the Watch how Evra works card, then the open free plays. From 1080px the hero is a sticky left column and the free-play cards are the right column, inside 1264px; the record, how-it-works and premium sections centre at 1200px. Sections are 64px apart (96px from 760px). The record is stacked rows on phones, with the result badge in an 84px left margin, and an 8-column table from 1160px.
+Phone-first, one column with a 16px gutter (32px from 760px). On phones the hero is the hook, the lede, full-width Join and View the Verified Ledger buttons, three live stats and then the overview video card; the open free plays follow as their own section. From 1080px the hero splits in two inside 1264px: the copy, buttons and stats on the left, the video card on the right, centred against each other. Free plays, the record, how-it-works and premium sections centre at 1200px; free-play cards sit side by side once each has 380px. Sections are 64px apart (96px from 760px). The record is stacked rows on phones, with the result badge in an 84px left margin, and an 8-column table from 1160px.
 
 ## Elevation & Depth
 
@@ -277,7 +277,7 @@ Flat. Cards sit on the ground with a 1px Hairline border and no shadow. The only
 
 ## Shapes
 
-Controls are 6px (buttons, the early-sample note), cards 8px (cards, the table card, the media frame, the premium card), and pills fully round (filter pills, result badges, tier chips, the BACKFILLED label, the footage toggle).
+Controls are 6px (buttons, the early-sample note), cards 8px (cards, the table card, the premium card), the hero video card 20px (radius-showcase, the page's one large media surface), and pills fully round (filter pills, result badges, tier chips, the BACKFILLED label, the video length badge).
 
 ## Components
 
@@ -300,11 +300,11 @@ One white card holding the table, rows edge to edge. Column heads in Slate 13px 
 ### Pre-game timestamp
 A recorded time is Obsidian text. A backfill's time that links to its Discord post is Ultramarine, underlined and followed by a drawn opens-elsewhere icon. A backfill with no pre-game time shows a BACKFILLED pill in Slate with a Hairline border.
 
-### Media frame
-The office footage in an 8px Mist frame with a Hairline border. With no footage there is no frame: the hero opens on the hook.
+### Hero stats
+Three figures under the hero buttons, from the record in data.json: Record, Net units (Emerald or Crimson by sign) and Settled picks, divided by Hairlines under a Hairline rule. A dash stands in until the data loads, or when it can't.
 
-### Watch card and theater
-A flat white card under the Join button, 56px tall with a Hairline border: an Ultramarine play badge, the label and the length in a Mist pill. It opens the overview video in a modal dialog (up to 960px, Hairline border, Obsidian backdrop at 58% with a light blur) with a ✕ in the top right.
+### Video showcase
+The overview video in a 16:9 Obsidian (#09090B) card with a 20px radius. Its poster is a dimmed frame from the video with the title top-left, a 76px Ultramarine play button in the centre and the length in a Graphite pill under it. Pressing play swaps the poster for the video in the same frame, playing with sound and native controls.
 
 ### Premium card
 The one dark block: Graphite with white text, white-at-76% prose, ruled facts and an ultramarine CTA.

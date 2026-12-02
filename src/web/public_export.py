@@ -56,6 +56,7 @@ SCHEMA_VERSION = 5              # 2: source, bet_type, null event. 3: backfilled
                                 #    punch time or null; settled is ordered by game start.
                                 # 5: no closing line value (clv_*, closing_odds_american)
 PUBLIC_DIR = db.ROOT / "public_export"
+SITE_DATA_DIR = db.ROOT / "site" / "data"   # the public site reads its copy from here
 EXPORT_NAME = "data.json"
 SCHEMA_PATH = db.ROOT / "schemas" / "public_export_schema.json"
 BRAND = "Evra"
@@ -196,10 +197,23 @@ def check_public_export(doc: dict[str, Any]) -> None:
         raise PublicExportError("public export failed its schema check: " + "; ".join(errors[:5]))
 
 
-def write_public_export(conn: sqlite3.Connection, out_dir: Path = PUBLIC_DIR,
+def write_public_export(conn: sqlite3.Connection, out_dir: Path | None = None,
                         now: datetime | None = None) -> Path:
-    """Build, validate and atomically write ``<out_dir>/data.json``; returns its path."""
+    """Build, validate and atomically write ``<out_dir>/data.json``; returns its path.
+
+    The real export (``public_export/``) is mirrored to ``site/data/data.json`` as well, so the
+    ``site/`` folder always carries the data it serves. Other out_dirs (previews, tests) are
+    written alone.
+    """
+    out_dir = PUBLIC_DIR if out_dir is None else out_dir
     doc = build_public_export(conn, now)
+    target = _write_atomic(doc, out_dir)
+    if out_dir.resolve() == PUBLIC_DIR.resolve():
+        _write_atomic(doc, SITE_DATA_DIR)
+    return target
+
+
+def _write_atomic(doc: dict[str, Any], out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / EXPORT_NAME
     fd, tmp = tempfile.mkstemp(prefix=".data-", suffix=".json", dir=out_dir)

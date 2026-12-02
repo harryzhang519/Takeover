@@ -318,6 +318,18 @@ def test_write_is_valid_json_on_disk(ledger_mix, tmp_path) -> None:
     assert json.loads(path.read_text(encoding="utf-8")) == pe.build_public_export(ledger_mix, NOW)
 
 
+def test_the_real_export_is_mirrored_into_the_site(ledger_mix, tmp_path, monkeypatch) -> None:
+    public, site_data = tmp_path / "public_export", tmp_path / "site" / "data"
+    monkeypatch.setattr(pe, "PUBLIC_DIR", public)
+    monkeypatch.setattr(pe, "SITE_DATA_DIR", site_data)
+    path = pe.write_public_export(ledger_mix, None, NOW)
+    assert path == public / "data.json"
+    assert (site_data / "data.json").read_bytes() == path.read_bytes()   # the site serves the same file
+    preview = tmp_path / "preview"
+    pe.write_public_export(ledger_mix, preview, NOW)                     # a preview export...
+    assert [f.name for f in site_data.iterdir()] == ["data.json"]        # ...never touches the site
+
+
 # ==========================================================================
 # Triggers: desk actions, jobs and the CLI
 # ==========================================================================

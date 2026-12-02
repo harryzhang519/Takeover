@@ -64,60 +64,27 @@ function wireConfig() {
   }
 }
 
-// ------------------------------------------------------------------ office footage
-function setupFootage() {
-  const win = $("window");
-  const video = $("footage");
-  const toggle = $("footage-toggle");
-  const narrow = window.matchMedia("(max-width: 700px)").matches;
-  const portrait = narrow && CFG.VIDEO_PORTRAIT ? CFG.VIDEO_PORTRAIT : "";
-  const src = portrait || CFG.VIDEO_LANDSCAPE || "";
-  if (!src) return;                                   // no footage: no media frame
-  const fail = () => {
-    win.hidden = true;
-    video.removeAttribute("src");
-    win.classList.remove("is-portrait");
-  };
-  video.addEventListener("error", fail);
-  video.addEventListener("loadeddata", () => {
-    win.hidden = false;
-    win.classList.toggle("is-portrait", Boolean(portrait));
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!still) video.play().catch(() => { toggle.textContent = "Play"; });
-    else toggle.textContent = "Play";
-  }, { once: true });
-  if (CFG.VIDEO_POSTER) video.poster = CFG.VIDEO_POSTER;
-  video.setAttribute("aria-label", "The Evra office: AI agents at work on the desk");
-  video.src = src;
-  toggle.addEventListener("click", () => {
-    if (video.paused) { video.play(); toggle.textContent = "Pause"; }
-    else { video.pause(); toggle.textContent = "Play"; }
+// ------------------------------------------------------------------ the overview video
+// The play button swaps the poster for the video and starts it inside the same click, so the
+// browser lets it play with sound. The element never carries a muted attribute.
+function setupShowcase() {
+  const button = $("showcase-play");
+  const video = $("showcase-video");
+  video.addEventListener("error", () => {
+    button.hidden = false;
+    video.hidden = true;
+    $("showcase-error").hidden = false;
   });
-}
-
-// The overview video opens in a modal dialog and plays; closing it (✕, a click on the backdrop or
-// Escape) pauses it and rewinds it. Without dialog support the card stays a link to the file.
-function setupWatch() {
-  const trigger = $("watch");
-  const dialog = $("watch-dialog");
-  const video = $("watch-video");
-  if (!trigger || !dialog || typeof dialog.showModal !== "function") return;
-  trigger.setAttribute("role", "button");
-  trigger.setAttribute("aria-controls", "watch-dialog");
-  trigger.addEventListener("click", (e) => {
-    e.preventDefault();
-    if (dialog.open) return;
-    dialog.showModal();
+  button.addEventListener("click", () => {
+    $("showcase-error").hidden = true;
+    video.hidden = false;
+    button.hidden = true;
+    video.muted = false;
+    video.volume = 1;
+    video.preload = "auto";
     video.play().catch(() => { /* blocked or not loaded yet: the controls are there */ });
+    video.focus({ preventScroll: true });
   });
-  $("watch-close").addEventListener("click", () => dialog.close());
-  // the dialog box fills the dialog, so a click whose target is the dialog itself hit the backdrop
-  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
-  dialog.addEventListener("close", () => {
-    video.pause();
-    video.currentTime = 0;
-  });
-  video.addEventListener("error", () => { $("watch-error").hidden = false; });
 }
 
 // ------------------------------------------------------------------ free plays
@@ -179,6 +146,16 @@ function renderPlays(doc) {
 // ------------------------------------------------------------------ the record
 function totalCell(label, value, extra = "", cls = "") {
   return `<div class="total ${cls}"><dt>${label}</dt><dd>${value}${extra}</dd></div>`;
+}
+
+// the hero's live summary: the overall record, or a dash when there is none yet
+function renderHeroStats(doc) {
+  const s = doc && doc.record.overall;
+  const has = Boolean(s && s.picks);
+  $("stat-record").textContent = has ? s.record : "—";
+  $("stat-net").textContent = has ? sign(s.net_units, 2, "u") : "—";
+  $("stat-net").className = has ? tone(s.net_units) : "";
+  $("stat-picks").textContent = has ? String(s.picks) : "—";
 }
 
 function renderTotals(doc) {
@@ -275,6 +252,7 @@ function renderLedger(doc) {
 // ------------------------------------------------------------------ load
 function renderAll(doc) {
   renderPlays(doc);
+  renderHeroStats(doc);
   renderTotals(doc);
   renderTiers(doc);
   renderLedger(doc);
@@ -293,6 +271,7 @@ function renderError() {
   $("totals").innerHTML = '<div class="totals-empty"><p>The record is unavailable right now.</p></div>';
   $("ledger-body").innerHTML = '<tr class="r-none"><td colspan="9">The record is unavailable right now.</td></tr>';
   $("rack-count").textContent = "";
+  renderHeroStats(null);
   document.querySelector(".rack-tools").hidden = true;
   $("more").hidden = true;
   $("retry").addEventListener("click", load);
@@ -326,7 +305,6 @@ function wireFilter() {
 }
 
 wireConfig();
-setupFootage();
-setupWatch();
+setupShowcase();
 wireFilter();
 load();
