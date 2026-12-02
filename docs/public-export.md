@@ -45,7 +45,7 @@ A document that fails validation is never written, and the last good file stays 
 
 ## When it's written
 
-The file is rewritten after every change to the LIVE ledger:
+The file is rewritten after every change to the LIVE ledger, and each write also puts the same file at `site/data/data.json` for the public site:
 
 - **On the desk:** approve, card switch, units edit, manual pick, grade, decline, undo and approve-all, plus the **Settle final scores** and 9:00 AM jobs.
 - **From the CLI:** `run_pipeline.py --approve / --set-tier / --decline / --undo / --settle`.

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -38,15 +39,16 @@ def test_fixtures_match_the_public_schema(path: Path) -> None:
 
 def test_preview_data_is_only_the_real_ledger_export() -> None:
     assert [p.name for p in FIXTURES] == ["ledger.json"]  # no synthetic or randomized preview data
-    assert not list(SITE.rglob("*.json"))                  # site/ ships no data of its own
+    tracked = subprocess.run(["git", "ls-files", "site"], cwd=ROOT, capture_output=True, text=True,
+                             check=True).stdout.split()
+    assert not [f for f in tracked if f.endswith(".json")]  # site/ commits no data of its own
     doc = json.loads(FIXTURES[0].read_text(encoding="utf-8"))
     assert doc["settled"] and doc["record"]["overall"]["picks"] == len(doc["settled"])
 
 
 def test_config_holds_every_swappable_setting() -> None:
     cfg = (SITE / "config.js").read_text(encoding="utf-8")
-    for key in ("DISCORD_URL", "VIDEO_LANDSCAPE", "VIDEO_PORTRAIT", "VIDEO_POSTER", "SITE_URL",
-                "AFFILIATE_TEXT", "DATA_URL"):
+    for key in ("DISCORD_URL", "SITE_URL", "AFFILIATE_TEXT", "DATA_URL"):
         assert re.search(rf"^\s*{key}:", cfg, re.M), key
     html = (SITE / "index.html").read_text(encoding="utf-8")
     assert html.index('src="config.js"') < html.index('src="app.js"')
@@ -71,6 +73,28 @@ def test_site_reads_only_schema_fields() -> None:
     allowed = set(schema["free_play"]["properties"]) | set(schema["settled_pick"]["properties"])
     assert used <= allowed, used - allowed
     assert "innerHTML" in js and "esc(" in js                # every data string is escaped
+
+
+def test_site_reads_the_data_the_desk_mirrors_into_it() -> None:
+    cfg = (SITE / "config.js").read_text(encoding="utf-8")
+    assert re.search(r'^\s*DATA_URL: "data/data\.json",', cfg, re.M)
+    assert pe.SITE_DATA_DIR == SITE / "data" and pe.EXPORT_NAME == "data.json"
+    headers = (SITE / "_headers").read_text(encoding="utf-8")
+    rule = re.search(r"^/data/\*\n((?:[ \t]+.*\n?)+)", headers, re.M)
+    assert rule and re.search(r"Cache-Control:\s*no-cache", rule.group(1)), headers  # never cached
+    assert "site/data/" in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+
+
+def test_the_overview_video_plays_inline_with_sound() -> None:
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    tag = re.search(r"<video[^>]*>", html).group(0)
+    assert 'src="./media/evra-overview.mp4"' in tag and "controls" in tag and "playsinline" in tag
+    assert "muted" not in tag
+    js = (SITE / "app.js").read_text(encoding="utf-8")
+    click = js[js.index("function setupShowcase"):js.index("// ------", js.index("function setupShowcase"))]
+    assert "video.muted = false" in click and "video.volume = 1" in click and "video.play()" in click
+    for asset in ("media/evra-overview.mp4", "media/evra-overview-poster.jpg"):
+        assert (SITE / asset).is_file(), asset
 
 
 def test_site_only_takes_a_data_override_on_localhost() -> None:

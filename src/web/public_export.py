@@ -34,10 +34,12 @@ static host never serves half a file.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import sqlite3
 import tempfile
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -56,6 +58,11 @@ SCHEMA_VERSION = 5              # 2: source, bet_type, null event. 3: backfilled
                                 #    punch time or null; settled is ordered by game start.
                                 # 5: no closing line value (clv_*, closing_odds_american)
 PUBLIC_DIR = db.ROOT / "public_export"
+SITE_DATA_DIR = db.ROOT / "site" / "data"   # the public site reads its copy from here
+# One export at a time, built and written under the lock, so an older snapshot can never land
+# after a newer one in either file (the desk exports from several request threads).
+_WRITE_LOCK = threading.Lock()
+log = logging.getLogger(__name__)
 EXPORT_NAME = "data.json"
 SCHEMA_PATH = db.ROOT / "schemas" / "public_export_schema.json"
 BRAND = "Evra"
@@ -196,10 +203,28 @@ def check_public_export(doc: dict[str, Any]) -> None:
         raise PublicExportError("public export failed its schema check: " + "; ".join(errors[:5]))
 
 
-def write_public_export(conn: sqlite3.Connection, out_dir: Path = PUBLIC_DIR,
+def write_public_export(conn: sqlite3.Connection, out_dir: Path | None = None,
                         now: datetime | None = None) -> Path:
-    """Build, validate and atomically write ``<out_dir>/data.json``; returns its path."""
-    doc = build_public_export(conn, now)
+    """Build, validate and atomically write ``<out_dir>/data.json``; returns its path.
+
+    The real export (``public_export/``) is mirrored to ``site/data/data.json`` as well, so the
+    ``site/`` folder always carries the data it serves. Other out_dirs (previews, tests) are
+    written alone. The export is the record of truth: if only the site copy can't be written,
+    that is logged and the site keeps its last good copy until the next export.
+    """
+    out_dir = PUBLIC_DIR if out_dir is None else out_dir
+    with _WRITE_LOCK:
+        doc = build_public_export(conn, now)
+        target = _write_atomic(doc, out_dir)
+        if out_dir.resolve() == PUBLIC_DIR.resolve():
+            try:
+                _write_atomic(doc, SITE_DATA_DIR)
+            except OSError as exc:
+                log.error("site copy of the public export not written (%s): %s", SITE_DATA_DIR, exc)
+    return target
+
+
+def _write_atomic(doc: dict[str, Any], out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / EXPORT_NAME
     fd, tmp = tempfile.mkstemp(prefix=".data-", suffix=".json", dir=out_dir)

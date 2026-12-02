@@ -25,35 +25,45 @@
   </header>
 
   <main id="top">
-    <div class="front">
-      <section class="clock" aria-labelledby="hook">
-        <div class="housing">
-          <div class="window" id="window" hidden>
-            <video id="footage" muted loop playsinline preload="metadata"></video>
-            <button type="button" class="footage-toggle" id="footage-toggle">Pause</button>
-          </div>
-          <h1 id="hook">Every pick timestamped before the game.</h1>
-          <p class="lede">A quantitative desk that prices every market, sizes every stake and publishes every result. Free plays go out before the game; the full ledger stays public, losses included.</p>
-          <p class="tagline">Built and run by an AI agent team. Every pick approved by human desk review before dispatch.</p>
+    <section class="hero" aria-labelledby="hook">
+      <div class="hero-copy">
+        <h1 id="hook">Every pick timestamped before the game.</h1>
+        <p class="lede">A quantitative desk that prices every market, sizes every stake and publishes every result. Free plays go out before the game; the full ledger stays public, losses included.</p>
+        <div class="hero-ctas">
           <a class="btn-join js-discord" href="#">Get free plays, live in Discord</a>
-          <a class="watch" id="watch" href="./media/evra-overview.mp4" aria-haspopup="dialog">
-            <span class="watch-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.6 8z"/></svg></span>
-            <span class="watch-label">Watch how Evra works</span>
-            <span class="watch-time"><span class="sr-only">Length </span><time datetime="PT2M8S">2:08</time></span>
-          </a>
+          <a class="btn-ledger" href="#record">View the Verified Ledger</a>
         </div>
-      </section>
+        <dl class="hero-stats" id="hero-stats" aria-live="polite">
+          <div><dt>Record</dt><dd id="stat-record">—</dd></div>
+          <div><dt>Net units</dt><dd id="stat-net">—</dd></div>
+          <div><dt>Settled picks</dt><dd id="stat-picks">—</dd></div>
+        </dl>
+        <p class="tagline">Built and run by an AI agent team. Every pick approved by human desk review before dispatch.</p>
+      </div>
 
-      <section class="plays" id="plays" aria-labelledby="plays-h">
-        <div class="sec-head">
-          <h2 id="plays-h">Open free plays</h2>
-          <p class="sec-note" id="plays-note">Game times are in your time zone.</p>
+      <div class="showcase">
+        <div class="showcase-frame" id="showcase">
+          <video id="showcase-video" src="./media/evra-overview.mp4" controls playsinline preload="none" hidden></video>
+          <button type="button" class="showcase-poster" id="showcase-play" aria-label="Play How Evra works, 2 minutes 8 seconds, with sound">
+            <img class="showcase-still" src="media/evra-overview-poster.jpg" alt="" width="1280" height="720">
+            <span class="showcase-name">How Evra works</span>
+            <span class="showcase-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+            <span class="showcase-time" aria-hidden="true">2:08</span>
+          </button>
+          <p class="showcase-error" id="showcase-error" hidden>The video didn't load. Check your connection and try again.</p>
         </div>
-        <ol class="cards" id="cards" aria-busy="true">
-          <li class="card card-loading"><span>Loading the ledger</span></li>
-        </ol>
-      </section>
-    </div>
+      </div>
+    </section>
+
+    <section class="plays" id="plays" aria-labelledby="plays-h">
+      <div class="sec-head">
+        <h2 id="plays-h">Open free plays</h2>
+        <p class="sec-note" id="plays-note">Game times are in your time zone.</p>
+      </div>
+      <ol class="cards" id="cards" aria-busy="true">
+        <li class="card card-loading"><span>Loading the ledger</span></li>
+      </ol>
+    </section>
 
     <section class="rack" id="record" aria-labelledby="record-h">
       <div class="sec-head">
@@ -150,17 +160,6 @@
     <p class="foot-brand">Evra · evra.ai</p>
     <p class="updated" id="updated"></p>
   </footer>
-
-  <dialog class="theater" id="watch-dialog" aria-labelledby="watch-title">
-    <div class="theater-box">
-      <div class="theater-head">
-        <h2 id="watch-title">How Evra works</h2>
-        <button type="button" class="theater-close" id="watch-close" aria-label="Close video">✕</button>
-      </div>
-      <video id="watch-video" src="./media/evra-overview.mp4" controls playsinline preload="metadata"></video>
-      <p class="theater-error" id="watch-error" hidden>The video didn't load. Check your connection and try again.</p>
-    </div>
-  </dialog>
 
 </body>
 </html>
