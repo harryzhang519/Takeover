@@ -64,31 +64,7 @@ function wireConfig() {
   }
 }
 
-// ------------------------------------------------------------------ the clock window
-function setupDial() {
-  const ticks = $("dial-ticks");
-  let marks = "";
-  for (let i = 0; i < 60; i += 1) {
-    const major = i % 5 === 0;
-    const a = (i / 60) * Math.PI * 2;
-    const r1 = major ? 76 : 82;
-    const x1 = 100 + Math.sin(a) * r1, y1 = 100 - Math.cos(a) * r1;
-    const x2 = 100 + Math.sin(a) * 88, y2 = 100 - Math.cos(a) * 88;
-    marks += `<line class="${major ? "tick-major" : "tick"}" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"/>`;
-  }
-  ticks.innerHTML = marks;
-  const tick = () => {
-    const now = new Date();
-    const m = now.getMinutes() + now.getSeconds() / 60;
-    const h = (now.getHours() % 12) + m / 60;
-    $("hand-m").setAttribute("transform", `rotate(${m * 6} 100 100)`);
-    $("hand-h").setAttribute("transform", `rotate(${h * 30} 100 100)`);
-    $("dial-date").textContent = F_DAY.format(now).toUpperCase();
-  };
-  tick();
-  setInterval(tick, 20000);
-}
-
+// ------------------------------------------------------------------ office footage
 function setupFootage() {
   const win = $("window");
   const video = $("footage");
@@ -96,18 +72,15 @@ function setupFootage() {
   const narrow = window.matchMedia("(max-width: 700px)").matches;
   const portrait = narrow && CFG.VIDEO_PORTRAIT ? CFG.VIDEO_PORTRAIT : "";
   const src = portrait || CFG.VIDEO_LANDSCAPE || "";
-  if (!src) return;                                   // no footage: the clock stays
+  if (!src) return;                                   // no footage: no media frame
   const fail = () => {
-    video.hidden = true;
-    toggle.hidden = true;
+    win.hidden = true;
     video.removeAttribute("src");
-    win.classList.remove("has-video", "is-portrait");
+    win.classList.remove("is-portrait");
   };
   video.addEventListener("error", fail);
   video.addEventListener("loadeddata", () => {
-    video.hidden = false;
-    toggle.hidden = false;
-    win.classList.add("has-video");
+    win.hidden = false;
     win.classList.toggle("is-portrait", Boolean(portrait));
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!still) video.play().catch(() => { toggle.textContent = "Play"; });
@@ -353,7 +326,6 @@ function wireFilter() {
 }
 
 wireConfig();
-setupDial();
 setupFootage();
 setupWatch();
 wireFilter();

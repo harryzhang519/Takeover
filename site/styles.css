@@ -89,7 +89,7 @@ p { margin: 0; }
 .plate-logo { height: 36px; width: auto; aspect-ratio: 256 / 100; }
 .plate-join { padding: 9px 14px; font-size: 15px; }
 
-/* ------------------------------------------------------------ hero: footage and the hook */
+/* ------------------------------------------------------------ hero: optional footage and the hook */
 .front { padding: 20px var(--gutter) 0; }
 .window {
   position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-card);
@@ -97,18 +97,6 @@ p { margin: 0; }
 }
 .window video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .window.is-portrait { aspect-ratio: 9 / 16; width: min(100%, calc(60svh * 9 / 16)); margin-inline: auto; }
-.window.has-video .dial { display: none; }
-.dial { position: absolute; inset: 0; display: grid; place-items: center; padding: 6%; }
-.dial svg { height: 100%; width: auto; }
-.dial-face { fill: var(--bg-card); stroke: var(--border-subtle); stroke-width: 3; }
-.tick { stroke: #A6ACB8; stroke-width: 1; }
-.tick-major { stroke: var(--text-primary); stroke-width: 2.5; }
-.dial-brand { font: 800 13px var(--font); letter-spacing: .12em; fill: var(--text-primary); }
-.dial-sub { font: 700 9.5px var(--font); letter-spacing: .08em; fill: var(--brand-accent); }
-.hand { stroke: var(--text-primary); stroke-linecap: round; }
-.hand-h { stroke-width: 5.5; }
-.hand-m { stroke-width: 3; }
-.hub { fill: var(--brand-accent); }
 .footage-toggle {
   position: absolute; right: 10px; bottom: 10px; padding: 6px 12px; border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill); background: rgba(255, 255, 255, .92); color: var(--text-primary);
@@ -117,8 +105,9 @@ p { margin: 0; }
 .footage-toggle:hover { background: #FFFFFF; }
 
 .clock h1 {
-  margin-top: 22px; font-size: clamp(38px, 10.4vw, 64px); font-weight: 800; line-height: 1.02; letter-spacing: -.035em;
+  font-size: clamp(38px, 10.4vw, 64px); font-weight: 800; line-height: 1.02; letter-spacing: -.035em;
 }
+.window:not([hidden]) + h1 { margin-top: 22px; }
 .lede { margin-top: 12px; max-width: 38ch; color: var(--text-secondary); font-size: 18px; line-height: 1.45; }
 .tagline { margin-top: 10px; color: var(--text-secondary); font-size: 14px; font-weight: 600; }
 .btn-join { width: 100%; margin-top: 20px; padding: 15px 20px; font-size: 17px; }
@@ -221,6 +210,8 @@ p { margin: 0; }
 .empty-copy { color: var(--text-secondary); }
 .tab { margin-top: 16px; padding: 13px 16px; font-size: 16px; }
 .card-loading { padding: 26px 18px; color: var(--text-secondary); font-weight: 600; }
+/* hold about one card's height while the ledger loads, so the record below doesn't jump */
+.cards[aria-busy="true"] .card-loading { min-height: 420px; }
 .card-empty .pick { font-size: 22px; }
 .btn-retry {
   margin-top: 16px; justify-self: start; padding: 10px 16px; border: 1px solid var(--border-subtle);

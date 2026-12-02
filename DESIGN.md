@@ -266,7 +266,7 @@ The ramp is 12, 13, 14, 15, 16, 17, 18, 20, 22, 28 and 34px plus the fluid Displ
 
 ## Layout
 
-Phone-first, one column with a 16px gutter (32px from 760px). On phones the hero is the framed footage, the hook, the lede and a full-width Join button, then the open free plays. From 1080px the hero (media and hook) is a sticky left column and the free-play cards are the right column, inside 1264px; the record, how-it-works and premium sections centre at 1200px. Sections are 64px apart (96px from 760px). The record is stacked rows on phones, with the result badge in an 84px left margin, and an 8-column table from 1160px.
+Phone-first, one column with a 16px gutter (32px from 760px). On phones the hero is the framed footage (when there is any), the hook, the lede, a full-width Join button and the Watch how Evra works card, then the open free plays. From 1080px the hero is a sticky left column and the free-play cards are the right column, inside 1264px; the record, how-it-works and premium sections centre at 1200px. Sections are 64px apart (96px from 760px). The record is stacked rows on phones, with the result badge in an 84px left margin, and an 8-column table from 1160px.
 
 ## Elevation & Depth
 
@@ -301,7 +301,10 @@ One white card holding the table, rows edge to edge. Column heads in Slate 13px 
 A recorded time is Obsidian text. A backfill's time that links to its Discord post is Ultramarine, underlined and followed by a drawn opens-elsewhere icon. A backfill with no pre-game time shows a BACKFILLED pill in Slate with a Hairline border.
 
 ### Media frame
-The footage (or the live clock) in an 8px Mist frame with a Hairline border. The clock is a white face with Obsidian hands and ticks, an Ultramarine hub and date.
+The office footage in an 8px Mist frame with a Hairline border. With no footage there is no frame: the hero opens on the hook.
+
+### Watch card and theater
+A flat white card under the Join button, 56px tall with a Hairline border: an Ultramarine play badge, the label and the length in a Mist pill. It opens the overview video in a modal dialog (up to 960px, Hairline border, Obsidian backdrop at 58% with a light blur) with a ✕ in the top right.
 
 ### Premium card
 The one dark block: Graphite with white text, white-at-76% prose, ruled facts and an ultramarine CTA.

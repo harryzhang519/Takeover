@@ -28,20 +28,9 @@
     <div class="front">
       <section class="clock" aria-labelledby="hook">
         <div class="housing">
-          <div class="window" id="window">
-            <video id="footage" muted loop playsinline preload="metadata" hidden></video>
-            <div class="dial" id="dial" aria-hidden="true">
-              <svg viewBox="0 0 200 200" role="presentation">
-                <circle class="dial-face" cx="100" cy="100" r="92"/>
-                <g id="dial-ticks"></g>
-                <text class="dial-brand" x="100" y="70" text-anchor="middle">EVRA</text>
-                <text class="dial-sub" x="100" y="146" text-anchor="middle" id="dial-date">OFFICE TIME</text>
-                <line class="hand hand-h" id="hand-h" x1="100" y1="100" x2="100" y2="56"/>
-                <line class="hand hand-m" id="hand-m" x1="100" y1="100" x2="100" y2="34"/>
-                <circle class="hub" cx="100" cy="100" r="5"/>
-              </svg>
-            </div>
-            <button type="button" class="footage-toggle" id="footage-toggle" hidden>Pause</button>
+          <div class="window" id="window" hidden>
+            <video id="footage" muted loop playsinline preload="metadata"></video>
+            <button type="button" class="footage-toggle" id="footage-toggle">Pause</button>
           </div>
           <h1 id="hook">Every pick timestamped before the game.</h1>
           <p class="lede">A quantitative desk that prices every market, sizes every stake and publishes every result. Free plays go out before the game; the full ledger stays public, losses included.</p>
