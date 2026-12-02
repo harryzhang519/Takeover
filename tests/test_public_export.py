@@ -330,6 +330,18 @@ def test_the_real_export_is_mirrored_into_the_site(ledger_mix, tmp_path, monkeyp
     assert [f.name for f in site_data.iterdir()] == ["data.json"]        # ...never touches the site
 
 
+def test_a_failed_site_copy_is_logged_and_the_export_still_lands(ledger_mix, tmp_path, monkeypatch,
+                                                                  caplog) -> None:
+    public = tmp_path / "public_export"
+    blocked = tmp_path / "site-data-is-a-file"
+    blocked.write_text("not a folder", encoding="utf-8")                  # mkdir there fails
+    monkeypatch.setattr(pe, "PUBLIC_DIR", public)
+    monkeypatch.setattr(pe, "SITE_DATA_DIR", blocked)
+    path = pe.write_public_export(ledger_mix, None, NOW)
+    assert json.loads(path.read_text(encoding="utf-8")) == pe.build_public_export(ledger_mix, NOW)
+    assert "site copy of the public export not written" in caplog.text
+
+
 # ==========================================================================
 # Triggers: desk actions, jobs and the CLI
 # ==========================================================================

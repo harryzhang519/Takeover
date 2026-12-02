@@ -415,6 +415,7 @@ Every change to the app that lands on `main` is published as a GitHub release by
 - [Your own server](docs/self-hosting.md): the one-line setup for any Ubuntu or Debian server, or by hand behind Caddy or nginx
 - [Azure reference](docs/azure.md): picking a VM size, pausing, and everything `deploy/azure.sh` does
 - [How it works](docs/how-it-works.md): the architecture, and security notes
+- [Evra public site](docs/public-site.md): the static `site/` page, where its ledger data comes from (`site/data/data.json`, written by every public export) and how to deploy it
 - [Code layout](docs/code-layout.md): where the code lives, adding a feature or an agent provider, and the size guard
 - [Evra web desk](docs/web-desk.md): `python web_server.py` on localhost:8000, the 9:00 AM scan, human desk review approvals, editable units, manual picks and parlays, and the unit ROI tracker
 

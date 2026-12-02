@@ -77,6 +77,7 @@ function setupShowcase() {
   });
   button.addEventListener("click", () => {
     $("showcase-error").hidden = true;
+    if (video.error) video.load();                    // a retry after a failed load starts over
     video.hidden = false;
     button.hidden = true;
     video.muted = false;
@@ -148,10 +149,10 @@ function totalCell(label, value, extra = "", cls = "") {
   return `<div class="total ${cls}"><dt>${label}</dt><dd>${value}${extra}</dd></div>`;
 }
 
-// the hero's live summary: the overall record, or a dash when there is none yet
+// the hero's live summary: the overall record (zeros included), or a dash when it didn't load
 function renderHeroStats(doc) {
-  const s = doc && doc.record.overall;
-  const has = Boolean(s && s.picks);
+  const s = doc && doc.record && doc.record.overall;
+  const has = Boolean(s);
   $("stat-record").textContent = has ? s.record : "—";
   $("stat-net").textContent = has ? sign(s.net_units, 2, "u") : "—";
   $("stat-net").className = has ? tone(s.net_units) : "";

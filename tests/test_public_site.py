@@ -79,7 +79,9 @@ def test_site_reads_the_data_the_desk_mirrors_into_it() -> None:
     cfg = (SITE / "config.js").read_text(encoding="utf-8")
     assert re.search(r'^\s*DATA_URL: "data/data\.json",', cfg, re.M)
     assert pe.SITE_DATA_DIR == SITE / "data" and pe.EXPORT_NAME == "data.json"
-    assert "/data/*" in (SITE / "_headers").read_text(encoding="utf-8")  # never cached
+    headers = (SITE / "_headers").read_text(encoding="utf-8")
+    rule = re.search(r"^/data/\*\n((?:[ \t]+.*\n?)+)", headers, re.M)
+    assert rule and re.search(r"Cache-Control:\s*no-cache", rule.group(1)), headers  # never cached
     assert "site/data/" in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
 
 
