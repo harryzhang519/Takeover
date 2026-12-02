@@ -122,6 +122,31 @@ function setupFootage() {
   });
 }
 
+// The overview video opens in a modal dialog and plays; closing it (✕, a click on the backdrop or
+// Escape) pauses it and rewinds it. Without dialog support the card stays a link to the file.
+function setupWatch() {
+  const trigger = $("watch");
+  const dialog = $("watch-dialog");
+  const video = $("watch-video");
+  if (!trigger || !dialog || typeof dialog.showModal !== "function") return;
+  trigger.setAttribute("role", "button");
+  trigger.setAttribute("aria-controls", "watch-dialog");
+  trigger.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (dialog.open) return;
+    dialog.showModal();
+    video.play().catch(() => { /* blocked or not loaded yet: the controls are there */ });
+  });
+  $("watch-close").addEventListener("click", () => dialog.close());
+  // the dialog box fills the dialog, so a click whose target is the dialog itself hit the backdrop
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener("close", () => {
+    video.pause();
+    video.currentTime = 0;
+  });
+  video.addEventListener("error", () => { $("watch-error").hidden = false; });
+}
+
 // ------------------------------------------------------------------ free plays
 function lastVisit() {
   try { return Number(localStorage.getItem(SEEN_KEY)) || 0; } catch { return 0; }
@@ -330,5 +355,6 @@ function wireFilter() {
 wireConfig();
 setupDial();
 setupFootage();
+setupWatch();
 wireFilter();
 load();
