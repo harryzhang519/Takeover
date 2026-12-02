@@ -89,7 +89,7 @@ p { margin: 0; }
 .plate-logo { height: 36px; width: auto; aspect-ratio: 256 / 100; }
 .plate-join { padding: 9px 14px; font-size: 15px; }
 
-/* ------------------------------------------------------------ hero: footage and the hook */
+/* ------------------------------------------------------------ hero: optional footage and the hook */
 .front { padding: 20px var(--gutter) 0; }
 .window {
   position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-card);
@@ -97,18 +97,6 @@ p { margin: 0; }
 }
 .window video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .window.is-portrait { aspect-ratio: 9 / 16; width: min(100%, calc(60svh * 9 / 16)); margin-inline: auto; }
-.window.has-video .dial { display: none; }
-.dial { position: absolute; inset: 0; display: grid; place-items: center; padding: 6%; }
-.dial svg { height: 100%; width: auto; }
-.dial-face { fill: var(--bg-card); stroke: var(--border-subtle); stroke-width: 3; }
-.tick { stroke: #A6ACB8; stroke-width: 1; }
-.tick-major { stroke: var(--text-primary); stroke-width: 2.5; }
-.dial-brand { font: 800 13px var(--font); letter-spacing: .12em; fill: var(--text-primary); }
-.dial-sub { font: 700 9.5px var(--font); letter-spacing: .08em; fill: var(--brand-accent); }
-.hand { stroke: var(--text-primary); stroke-linecap: round; }
-.hand-h { stroke-width: 5.5; }
-.hand-m { stroke-width: 3; }
-.hub { fill: var(--brand-accent); }
 .footage-toggle {
   position: absolute; right: 10px; bottom: 10px; padding: 6px 12px; border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill); background: rgba(255, 255, 255, .92); color: var(--text-primary);
@@ -117,11 +105,54 @@ p { margin: 0; }
 .footage-toggle:hover { background: #FFFFFF; }
 
 .clock h1 {
-  margin-top: 22px; font-size: clamp(38px, 10.4vw, 64px); font-weight: 800; line-height: 1.02; letter-spacing: -.035em;
+  font-size: clamp(38px, 10.4vw, 64px); font-weight: 800; line-height: 1.02; letter-spacing: -.035em;
 }
+.window:not([hidden]) + h1 { margin-top: 22px; }
 .lede { margin-top: 12px; max-width: 38ch; color: var(--text-secondary); font-size: 18px; line-height: 1.45; }
 .tagline { margin-top: 10px; color: var(--text-secondary); font-size: 14px; font-weight: 600; }
 .btn-join { width: 100%; margin-top: 20px; padding: 15px 20px; font-size: 17px; }
+
+/* the overview video: a flat white card under the Join button that opens the theater */
+.watch {
+  display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; margin-top: 12px; padding: 0 14px 0 10px;
+  background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-card);
+  color: var(--text-primary); text-decoration: none; font-size: 16px; font-weight: 700; letter-spacing: -.005em;
+  transition: border-color .18s var(--ease-out), background-color .18s var(--ease-out);
+}
+.watch:hover { border-color: #C4C9D4; background: #FCFCFD; }
+.watch-play {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--radius-pill);
+  background: var(--brand-accent); color: #FFFFFF; transition: background-color .18s var(--ease-out);
+}
+.watch:hover .watch-play { background: var(--brand-accent-hover); }
+.watch-play svg { width: 14px; height: 14px; fill: currentColor; }
+.watch-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.watch-time {
+  flex: none; padding: 3px 9px; border: 1px solid var(--border-subtle); border-radius: var(--radius-pill);
+  background: var(--fill-interactive); color: var(--text-secondary); font-size: 13px; font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* the theater: the overview video in a modal dialog */
+.theater {
+  width: min(960px, calc(100vw - 2 * var(--gutter))); max-width: 960px; max-height: calc(100dvh - 2 * var(--gutter));
+  margin: auto; padding: 0; overflow: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-card);
+  background: var(--bg-card); color: var(--text-primary);
+}
+.theater::backdrop { background: rgba(9, 9, 11, .58); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.theater-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 10px 10px 18px; border-bottom: 1px solid var(--border-subtle);
+}
+.theater-head h2 { font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.theater-close {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-control);
+  background: var(--fill-interactive); color: var(--text-primary); font-size: 16px; line-height: 1;
+}
+.theater-close:hover { background: var(--fill-interactive-hover); }
+.theater video { width: 100%; aspect-ratio: 16 / 9; background: #09090B; }
+.theater-error { padding: 12px 18px; color: var(--text-secondary); font-size: 15px; }
 
 /* ------------------------------------------------------------ section heads */
 .sec-head { display: grid; gap: 6px; }
@@ -179,6 +210,8 @@ p { margin: 0; }
 .empty-copy { color: var(--text-secondary); }
 .tab { margin-top: 16px; padding: 13px 16px; font-size: 16px; }
 .card-loading { padding: 26px 18px; color: var(--text-secondary); font-weight: 600; }
+/* hold about one card's height while the ledger loads, so the record below doesn't jump */
+.cards[aria-busy="true"] .card-loading { min-height: 420px; }
 .card-empty .pick { font-size: 22px; }
 .btn-retry {
   margin-top: 16px; justify-self: start; padding: 10px 16px; border: 1px solid var(--border-subtle);
@@ -349,6 +382,7 @@ p { margin: 0; }
   .premium-facts div + div { padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, .14); }
   .premium-facts dd { text-align: left; margin-top: 4px; }
   .btn-join { width: auto; }
+  .watch { width: fit-content; max-width: 100%; }
 }
 
 @media (min-width: 760px) {
@@ -411,6 +445,6 @@ p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .card.fresh .punch { animation: none; }
-  .plate-join, .btn-join, .tab, .filter button { transition: none; }
+  .plate-join, .btn-join, .tab, .filter button, .watch, .watch-play { transition: none; }
   .plate-join:hover, .btn-join:hover, .tab:hover { transform: none; }
 }

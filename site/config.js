@@ -6,10 +6,10 @@ window.EVRA_SITE = Object.freeze({
   // Discord invite used by every "Join the Discord" button. Must start with https://.
   DISCORD_URL: "https://discord.gg/REPLACE-ME",
 
-  // Office footage, relative to this folder. The 16:9 recording plays everywhere,
-  // phones included; set a 9:16 cut to use it on phones instead. Leave "" for none:
-  // with no footage (or a file that fails to load) the window shows the office clock.
-  VIDEO_LANDSCAPE: "media/office-16x9.mp4",
+  // Office footage, relative to this folder, for example "media/office-16x9.mp4". The 16:9
+  // recording plays everywhere, phones included; set a 9:16 cut to use it on phones instead.
+  // Leave "" for none: with no footage (or a file that fails to load) the hero has no media frame.
+  VIDEO_LANDSCAPE: "",
   VIDEO_PORTRAIT: "",
   VIDEO_POSTER: "",
 
